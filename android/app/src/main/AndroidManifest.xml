@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+    SPDX-License-Identifier: Apache-2.0
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Smartphone-GPS als Positionsquelle für die Bewertung -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Karten vom Kartenserver laden – nur auf Wunsch, sonst spricht die App mit niemandem im Netz -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Vor einem großen Download über Mobilfunk nachfragen -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Warnungen wecken den Bildschirm auf und zeigen das Lagebild über dem Sperrbildschirm -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Solange der ESP32 am USB liefert, darf die CPU nicht schlafen -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- Empfänger ist der ESP32 am USB; ohne ihn läuft die App weiter (Wiedergabe, Karten, Einstellungen) -->
+    <uses-feature
+        android:name="android.hardware.usb.host"
+        android:required="false" />
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.ItsWarner">
+
+        <activity
+            android:name=".ui.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- ESP32 eingesteckt: App anbieten; mit "immer" gilt auch die USB-Freigabe -->
+            <intent-filter>
+                <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
+            </intent-filter>
+            <meta-data
+                android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
+                android:resource="@xml/usb_device_filter" />
+        </activity>
+
+        <activity
+            android:name=".ui.SettingsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ui.MapsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ui.OnboardingActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ui.DebugActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <!-- Unterseiten der Diagnose; welcher Abschnitt, steht im Intent -->
+        <activity
+            android:name=".ui.DebugSectionActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ui.LicensesActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <activity
+            android:name=".ui.RecordActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <!-- Gibt ausschließlich Fahrt-Aufzeichnungen über "Teilen" heraus -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.rides"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/ride_paths" />
+        </provider>
+
+        <!--
+            Der Dienst wartet auch ohne gesteckten ESP32 (und läuft bei der Wiedergabe eines
+            Mitschnitts). "connectedDevice" ist dann nicht erlaubt, deshalb steht specialUse als
+            Rückfall bereit – siehe foregroundTypes() in WarnerService.
+        -->
+        <service
+            android:name=".service.WarnerService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice|location|specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Wartet auf den Funkempfänger am USB und spielt Mitschnitte ab" />
+        </service>
+    </application>
+</manifest>

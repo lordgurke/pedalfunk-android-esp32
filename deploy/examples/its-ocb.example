@@ -1,0 +1,7 @@
+# Nach /etc/default/its-ocb kopieren, um Interface/Frequenz zu überschreiben
+# its0 = fester Name der ath9k-Karte (udev-Regel 70-its-ocb.rules)
+ITS_INTERFACE=its0
+# 5900 = Kanal 180 (CCH, hier laufen CAM/DENM)
+ITS_FREQUENCY=5900
+# Empfangsketten als Bitmaske: leer = alle, 1 = nur Kette 0 (Port 1, bei nur einer Antenne ~2 dB besser), 3 = beide
+ITS_RX_CHAINMASK=

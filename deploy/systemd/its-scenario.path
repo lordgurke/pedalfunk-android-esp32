@@ -1,0 +1,11 @@
+[Unit]
+Description=Auftrag für den Szenario-Simulator (von der Anzeige am Pi)
+Documentation=file:///usr/share/doc/its-rx/simulator.md
+
+[Path]
+# its-rx schreibt "start <id>" oder "stop" und schließt die Datei
+PathChanged=/run/its-scenario/request
+Unit=its-scenario-control.service
+
+[Install]
+WantedBy=multi-user.target

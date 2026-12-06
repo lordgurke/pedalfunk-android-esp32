@@ -1,0 +1,10 @@
+[Unit]
+Description=Karten-Lade-Dienst: fehlende Karten nachholen, sobald wieder Netz da ist
+
+[Timer]
+OnBootSec=2min
+# Nach jedem Lauf wieder: Ohne Netz ist der Lauf in Sekunden vorbei und kostet nichts
+OnUnitInactiveSec=30min
+
+[Install]
+WantedBy=timers.target

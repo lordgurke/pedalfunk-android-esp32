@@ -1,0 +1,31 @@
+# {{ ansible_managed }}
+# Empfänger ohne Flash/Pufferbatterie vergessen die Rate – daher bei jedem Start setzen
+{% set its_pi_gnss_device_unit = (its_pi_gnss_device | regex_replace('^/', '') | replace('/', '-')) ~ '.device' %}
+[Unit]
+Description=GNSS-Empfänger auf {{ its_pi_gnss_rate_hz }} Hz stellen
+# Startet, sobald der Empfänger auftaucht (auch beim späteren Einstecken) – ohne Gerät gar nicht
+BindsTo={{ its_pi_gnss_device_unit }}
+After={{ its_pi_gnss_device_unit }} gpsd.service
+Wants=gpsd.service
+
+[Service]
+Type=oneshot
+# gpsd neu starten, damit der Empfänger im ersten Geräte-Slot landet: Ein nachträglich angemeldetes Gerät
+# bekommt sonst andere SHM-Segmente, und chrony (SHM 0) verliert die GNSS-Zeit
+ExecStartPre=/usr/bin/systemctl restart gpsd.service
+# gpsd braucht nach dem Start einen Moment, bis der Empfänger erkannt ist
+ExecStartPre=/bin/sleep 5
+ExecStart=/usr/bin/gpsctl -c {{ (1.0 / (its_pi_gnss_rate_hz | float)) | round(3) }} {{ its_pi_gnss_device }}
+{% if its_pi_gnss_device != '/dev/ttyAMA0' %}
+# UART1 sendet ab Werk NMEA mit 9600 Baud – bei {{ its_pi_gnss_rate_hz }} Hz läuft der Sendepuffer voll,
+# und der Empfänger verwirft dann auch Nachrichten auf USB. Daher die Ausgabe auf UART1 abschalten
+# (UBX-CFG-PRT: Port 1, 8N1, 9600 Baud, outProtoMask 0)
+ExecStart=/usr/bin/ubxtool -c 0x06,0x00,0x01,0x00,0x00,0x00,0xC0,0x08,0x00,0x00,0x80,0x25,0x00,0x00,0x07,0x00,0x00,0x00,0x00,0x00,0x00,0x00
+# ubxtool gibt nebenbei jede empfangene Nachricht aus – nicht ins Journal kippen (Fehler kommen über stderr)
+StandardOutput=null
+{% endif %}
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy={{ its_pi_gnss_device_unit }}

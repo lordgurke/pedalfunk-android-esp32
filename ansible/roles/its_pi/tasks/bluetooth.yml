@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+- name: BlueZ auf reines LE stellen (keine klassische Kopplung)
+  ansible.builtin.lineinfile:
+    path: /etc/bluetooth/main.conf
+    regexp: '^#?\s*ControllerMode\s*='
+    line: ControllerMode = le
+    insertafter: '^\[General\]'
+  notify: Bluetooth neu starten
+
+- name: Bluetooth aktivieren
+  ansible.builtin.systemd_service:
+    name: bluetooth.service
+    enabled: true
+    state: started
+
+- name: PSK für its-rx hinterlegen
+  when: its_pi_ble_enabled
+  block:
+    - name: Credential-Store anlegen
+      ansible.builtin.file:
+        path: /etc/credstore
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: PSK übertragen (nur root lesbar, systemd reicht ihn an its-rx weiter)
+      ansible.builtin.copy:
+        src: "{{ its_pi_ble_psk_file }}"
+        dest: /etc/credstore/ble-psk
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+      notify: Dienst its-rx neu starten

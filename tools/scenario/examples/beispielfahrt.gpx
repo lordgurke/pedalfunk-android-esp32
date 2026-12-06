@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="cits-bicycle Beispiel" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata><name>Erfundene Beispielfahrt</name></metadata>
+  <trk><trkseg>
+    <trkpt lat="52.515000" lon="13.377700"><time>2026-01-01T12:00:00Z</time></trkpt>
+    <trkpt lat="52.515090" lon="13.377700"><time>2026-01-01T12:00:02Z</time></trkpt>
+    <trkpt lat="52.515180" lon="13.377700"><time>2026-01-01T12:00:04Z</time></trkpt>
+    <trkpt lat="52.515270" lon="13.377700"><time>2026-01-01T12:00:06Z</time></trkpt>
+    <trkpt lat="52.515360" lon="13.377700"><time>2026-01-01T12:00:08Z</time></trkpt>
+    <trkpt lat="52.515450" lon="13.377700"><time>2026-01-01T12:00:10Z</time></trkpt>
+    <trkpt lat="52.515540" lon="13.377700"><time>2026-01-01T12:00:12Z</time></trkpt>
+    <trkpt lat="52.515630" lon="13.377700"><time>2026-01-01T12:00:14Z</time></trkpt>
+    <trkpt lat="52.515719" lon="13.377700"><time>2026-01-01T12:00:16Z</time></trkpt>
+    <trkpt lat="52.515809" lon="13.377700"><time>2026-01-01T12:00:18Z</time></trkpt>
+    <trkpt lat="52.515899" lon="13.377700"><time>2026-01-01T12:00:20Z</time></trkpt>
+    <trkpt lat="52.515989" lon="13.377700"><time>2026-01-01T12:00:22Z</time></trkpt>
+    <trkpt lat="52.516079" lon="13.377700"><time>2026-01-01T12:00:24Z</time></trkpt>
+    <trkpt lat="52.516169" lon="13.377700"><time>2026-01-01T12:00:26Z</time></trkpt>
+    <trkpt lat="52.516259" lon="13.377700"><time>2026-01-01T12:00:28Z</time></trkpt>
+    <trkpt lat="52.516349" lon="13.377700"><time>2026-01-01T12:00:30Z</time></trkpt>
+    <trkpt lat="52.516439" lon="13.377700"><time>2026-01-01T12:00:32Z</time></trkpt>
+    <trkpt lat="52.516529" lon="13.377700"><time>2026-01-01T12:00:34Z</time></trkpt>
+    <trkpt lat="52.516619" lon="13.377700"><time>2026-01-01T12:00:36Z</time></trkpt>
+    <trkpt lat="52.516709" lon="13.377700"><time>2026-01-01T12:00:38Z</time></trkpt>
+    <trkpt lat="52.516799" lon="13.377700"><time>2026-01-01T12:00:40Z</time></trkpt>
+    <trkpt lat="52.516889" lon="13.377700"><time>2026-01-01T12:00:42Z</time></trkpt>
+    <trkpt lat="52.516979" lon="13.377700"><time>2026-01-01T12:00:44Z</time></trkpt>
+    <trkpt lat="52.517068" lon="13.377700"><time>2026-01-01T12:00:46Z</time></trkpt>
+    <trkpt lat="52.517158" lon="13.377700"><time>2026-01-01T12:00:48Z</time></trkpt>
+    <trkpt lat="52.517248" lon="13.377700"><time>2026-01-01T12:00:50Z</time></trkpt>
+    <trkpt lat="52.517338" lon="13.377700"><time>2026-01-01T12:00:52Z</time></trkpt>
+    <trkpt lat="52.517428" lon="13.377700"><time>2026-01-01T12:00:54Z</time></trkpt>
+    <trkpt lat="52.517518" lon="13.377700"><time>2026-01-01T12:00:56Z</time></trkpt>
+    <trkpt lat="52.517608" lon="13.377700"><time>2026-01-01T12:00:58Z</time></trkpt>
+    <trkpt lat="52.517698" lon="13.377700"><time>2026-01-01T12:01:00Z</time></trkpt>
+  </trkseg></trk>
+</gpx>

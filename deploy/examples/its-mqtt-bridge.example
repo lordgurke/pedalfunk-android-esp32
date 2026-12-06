@@ -1,0 +1,12 @@
+# MQTT-Brücke (its-mqtt-bridge.service) – nur zum Testen ohne Funkkarte, siehe docs/mqtt-bridge.md
+# Kopieren nach /etc/default/its-mqtt-bridge, dann: systemctl enable --now its-mqtt-bridge
+#
+# Das Passwort gehört NICHT hierher, sondern nach /etc/credstore/its-mqtt-password (root, 0600).
+
+ITS_MQTT_BROKER=mqtts://broker.example.org:8883
+ITS_MQTT_TOPIC=its/<node-id>/packet
+ITS_MQTT_USERNAME=
+
+# Nur ändern, wenn its-rx nicht auf its0 liest ([link] interface in its-rx.conf)
+#ITS_INTERFACE=its0
+#ITS_MQTT_INTERFACE=its0-feed

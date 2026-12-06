@@ -1,0 +1,368 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+    SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="app_name">Pedalfunk</string>
+    <string name="channel_service">Verbindung zum Warner</string>
+    <string name="channel_warnings">Warnungen</string>
+
+    <string name="action_stop">Stopp</string>
+    <string name="action_battery">Akku-Ausnahme</string>
+    <string name="action_back">Zurück</string>
+    <string name="action_record">Aufzeichnung</string>
+    <string name="record_title">Fahrt aufzeichnen</string>
+    <string name="record_hint">Zeichnet Standort, Gyroskop und Beschleunigung zum späteren Auswerten auf. Braucht keinen Warner. Die Datei enthält deinen Weg und bleibt auf dem Smartphone, bis du sie teilst.</string>
+    <string name="record_start">Aufzeichnung starten</string>
+    <string name="record_stop">Aufzeichnung beenden</string>
+    <string name="record_running">Läuft seit %1$d:%2$02d · %3$d Standorte · %4$d Marken · zuletzt: %5$s</string>
+    <plurals name="record_idle">
+        <item quantity="one">Keine Aufzeichnung aktiv · %d Datei gespeichert</item>
+        <item quantity="other">Keine Aufzeichnung aktiv · %d Dateien gespeichert</item>
+    </plurals>
+    <string name="record_marks">Markieren: Wo fahre ich gerade wirklich?</string>
+    <string name="mark_cycle_track">Jetzt auf dem Radweg</string>
+    <string name="mark_cycle_lane">Jetzt auf dem Radstreifen</string>
+    <string name="mark_carriageway">Jetzt auf der Fahrbahn</string>
+    <string name="mark_bridge">Jetzt auf einer Brücke</string>
+    <string name="mark_underpass">Jetzt in einer Unterführung</string>
+    <string name="mark_note">Marke (etwas ist aufgefallen)</string>
+    <string name="record_files">Dateien</string>
+    <string name="record_share">Letzte Aufzeichnung teilen</string>
+    <string name="record_delete_all">Aufzeichnungen löschen</string>
+    <string name="record_delete">Löschen</string>
+    <plurals name="record_delete_question">
+        <item quantity="one">%d Aufzeichnung löschen?</item>
+        <item quantity="other">%d Aufzeichnungen löschen?</item>
+    </plurals>
+    <string name="record_nothing_to_share">Keine abgeschlossene Aufzeichnung vorhanden</string>
+    <string name="record_needs_location">Ohne Standort-Berechtigung lässt sich keine Fahrt aufzeichnen</string>
+
+    <string name="menu_open">Menü öffnen</string>
+    <!-- Gruppen der Seitenleiste -->
+    <string name="menu_group_setup">Einrichten</string>
+    <string name="menu_group_tools">Werkzeuge</string>
+    <string name="menu_group_about">Über</string>
+    <string name="menu_record">Fahrt aufzeichnen</string>
+    <string name="menu_diagnosis">Diagnose</string>
+    <!-- Abschnitte der Einstellungen -->
+    <string name="settings_group_announce">Was angesagt wird</string>
+    <string name="settings_group_notifications">Benachrichtigungen und Bildschirm</string>
+    <string name="settings_group_permissions">Systemfreigaben</string>
+    <string name="settings_subtitle">Ansagen, Anzeige und Freigaben für den Fahrbetrieb.</string>
+    <string name="settings_battery_hint">Ohne Ausnahme von der Akku-Optimierung hält Android den Dienst im Hintergrund an – dann kommen unterwegs keine Warnungen mehr.</string>
+    <!-- Übersicht der Diagnoseseite: je Abschnitt ein Titel und eine Zeile, wofür er gut ist -->
+    <string name="debug_overview_hint">Werkzeuge zum Prüfen und Messen. Nichts hiervon wird im Fahrbetrieb gebraucht.</string>
+    <string name="debug_section_position">Position und Simulation</string>
+    <string name="debug_section_position_hint">Was die App gerade als eigene Position kennt, und eine feste Position zum Testen</string>
+    <string name="debug_section_alerts">Probe-Warnungen</string>
+    <string name="debug_section_alerts_hint">Ansage und Anzeige einer Warnung auslösen, ohne dass etwas passiert ist</string>
+    <string name="debug_section_firmware">ESP und Firmware</string>
+    <string name="debug_section_firmware_hint">Welche Firmware auf dem Board läuft, und sie neu schreiben</string>
+    <string name="debug_section_transmit">Senden (TX-Testmodus)</string>
+    <string name="debug_section_transmit_hint">Zwischen ITS-Kanal und SRD-Band umschalten; im Testmodus sendet das Rad eigene CAMs</string>
+    <string name="debug_section_diagnostics">Zähler der Engine</string>
+    <string name="debug_section_diagnostics_hint">Empfangene Rahmen, verworfene, Fehler – laufend aktualisiert</string>
+    <string name="debug_section_capture">USB-Mitschnitt</string>
+    <string name="debug_section_capture_hint">Den Datenstrom des ESP aufzeichnen, teilen oder einen Mitschnitt abspielen</string>
+    <string name="debug_section_selftest">Selbsttest</string>
+    <string name="debug_section_selftest_hint">Prüft die native Bibliothek samt OpenSSL</string>
+    <string name="menu_maps">Kartenmaterial</string>
+    <string name="menu_quit">Beenden</string>
+    <string name="menu_licenses">Lizenzen</string>
+    <string name="licenses_own">© 2026 Max Grobecker und Pedalfunk-Mitwirkende\n\nDiese App ist freie Software unter der Apache License, Version 2.0. Die vollständigen Lizenztexte stehen unten – tippe auf einen Titel, um ihn aufzuklappen.</string>
+    <string name="licenses_third_party_title">Enthaltene Software und Daten</string>
+    <string name="licenses_third_party">AndroidX (Core, DrawerLayout, WebKit) – Apache License 2.0\nKotlin-Standardbibliothek und kotlinx.coroutines – Apache License 2.0\nGoogle Play Services Location – Android Software Development Kit License\n\nNative Bibliothek für Empfang und Dekodierung:\nVanetza – © Raphael Riebl und Vanetza-Mitwirkende, GNU LGPL 3.0\nasn1c-Laufzeit (in Vanetza) – © Lev Walkin und Mitwirkende, BSD-Lizenz\nBoost – Boost Software License 1.0\nGeographicLib – © Charles Karney, MIT-Lizenz\nOpenSSL – © The OpenSSL Project Authors, Apache License 2.0\n\nVanetza ist statisch eingebunden. Quelltext und Bauanleitung der App stehen unter https://pedalfunk.app – damit lässt sich die App mit einer geänderten Fassung von Vanetza neu bauen.\n\nKartendaten © OpenStreetMap-Mitwirkende, Open Database License (ODbL)</string>
+    <!-- Zustand eines aufklappbaren Lizenzabschnitts; %1$s ist der Titel -->
+    <string name="licenses_collapsed">▸  %1$s</string>
+    <string name="licenses_expanded">▾  %1$s</string>
+    <string name="licenses_text_title">Apache License, Version 2.0</string>
+    <string name="licenses_text_missing">Der Lizenztext fehlt in dieser Installation. Er steht unter https://www.apache.org/licenses/LICENSE-2.0</string>
+    <string name="licenses_text_vanetza_title">GNU LGPL 3.0 und GNU GPL 3.0 (Vanetza)</string>
+    <string name="licenses_text_asn1c_title">BSD-Lizenz (asn1c)</string>
+    <string name="licenses_text_boost_title">Boost Software License 1.0</string>
+    <string name="licenses_text_geographiclib_title">MIT-Lizenz (GeographicLib)</string>
+    <string name="licenses_third_party_text_missing">Der Lizenztext fehlt in dieser Installation.</string>
+
+    <string name="mode_title">Unterwegs mit</string>
+    <string name="mode_bicycle">Fahrrad</string>
+    <string name="mode_e_scooter">E-Scooter</string>
+    <string name="mode_pedestrian">zu Fuß</string>
+    <string name="mode_car">Auto</string>
+    <string name="mode_motorcycle">Motorrad</string>
+    <string name="mode_description">Modus: %1$s. Tippen zum Wechseln.</string>
+
+    <string name="status_connect_hint">%1$s. Tippen zum Verbinden.</string>
+    <string name="status_disconnect_hint">%1$s. Tippen zum Trennen.</string>
+
+    <string name="notice_title">Bitte beachten</string>
+    <string name="notice_text">Pedalfunk ist experimentell. Warnungen können ausbleiben oder falsch sein – verlass dich nicht darauf.\n\nEs gelten die Verkehrsregeln. Schau auf die Straße, nicht dauerhaft aufs Telefon.</string>
+    <string name="notice_hide">Nicht mehr anzeigen</string>
+    <string name="notice_accept">Verstanden</string>
+
+    <string name="maps_manual_present">Eine eigene Kartendatei ist geladen.</string>
+    <string name="maps_manual_none">Keine eigene Kartendatei geladen.</string>
+    <string name="settings_map_open">Kartenmaterial verwalten …</string>
+    <string name="map_hint">Keine Straßenkarte geladen – zum Laden tippen</string>
+    <string name="maps_subtitle">Straßenkarten für das Lagebild. Ohne Karte bleibt es bei Symbolen ohne Umgebung.</string>
+    <string name="maps_group_regions">Regionen laden</string>
+    <string name="maps_web_hint">Karten je Bundesland bzw. Kanton vom Kartenserver. Geladen wird nur auf Knopfdruck – die Liste der Regionen erneuert sich dagegen von selbst, wenn sie älter als 14 Tage ist.</string>
+    <string name="maps_group_other">Eigenes Kartenmaterial</string>
+    <string name="maps_manual_hint">Nur nötig, wenn eine Region fehlt oder du eine eigene Kartendatei gebaut hast. Eine von Hand geladene Datei hat Vorrang vor den geladenen Regionen.</string>
+    <string name="maps_refresh">Liste aktualisieren</string>
+    <string name="maps_index_none">Noch keine Liste geladen.</string>
+    <string name="maps_index_loading">Liste wird geladen …</string>
+    <string name="maps_index_present">Liste vom %1$s, %2$d Regionen.</string>
+    <!-- Wann wir zuletzt nachgesehen haben; nach 14 Tagen geschieht das von selbst -->
+    <string name="maps_index_checked_today">Heute geprüft.</string>
+    <string name="maps_index_checked_days">Vor %1$d Tagen geprüft.</string>
+    <string name="maps_index_checked_stale">Vor %1$d Tagen geprüft – wird jetzt erneuert.</string>
+    <string name="maps_error_unreachable">Der Kartenserver ist nicht erreichbar.</string>
+    <string name="maps_error_invalid">Die Liste des Kartenservers ist nicht gültig signiert oder älter als die bekannte. Sie wurde nicht übernommen.</string>
+    <string name="maps_error_download">Der Download ist fehlgeschlagen. Ein erneuter Versuch setzt dort fort, wo er abbrach.</string>
+    <string name="maps_error_storage">Die Karte ließ sich nicht speichern.</string>
+    <string name="maps_region_available">%1$s MB</string>
+    <string name="maps_region_installed">Geladen · %1$s MB</string>
+    <string name="maps_region_outdated">Geladen, neuere Fassung verfügbar · %1$s MB</string>
+    <string name="maps_region_downloading">Lädt … %1$d %%</string>
+    <string name="maps_region_waiting">Wartet …</string>
+    <string name="maps_region_download">Laden</string>
+    <string name="maps_region_update">Aktualisieren</string>
+    <string name="maps_region_cancel">Abbrechen</string>
+    <string name="maps_region_delete">Löschen</string>
+    <string name="maps_metered_title">Über Mobilfunk laden?</string>
+    <string name="maps_metered_question">%1$s hat %2$s MB. Die Verbindung ist als kostenpflichtig oder begrenzt gemeldet.</string>
+    <string name="maps_country_de">Deutschland</string>
+    <string name="maps_country_at">Österreich</string>
+    <string name="maps_country_ch">Schweiz</string>
+    <string name="maps_country_li">Liechtenstein</string>
+
+    <string name="debug_position_none">Keine Position (Warner nicht verbunden oder kein Fix).</string>
+    <string name="debug_position_values">Quelle       %1$s\nBreite       %2$s\nLänge        %3$s\nKurs         %4$s\nTempo        %5$s\nGenauigkeit  %6$s</string>
+    <string name="debug_test_alerts_hint">Löst Ton, Vibration, Ansage und Benachrichtigung der Stufe aus. Zum Testen des Aufweckens: tippen, dann sofort den Bildschirm ausschalten – die Warnung kommt nach fünf Sekunden.</string>
+    <string name="debug_test_info">Hinweis</string>
+    <string name="debug_test_caution">Gelb</string>
+    <string name="debug_test_danger">Rot</string>
+    <string name="debug_esp_inactive">Kein ESP-Weg aktiv (Empfänger: Pi oder Warner gestoppt)</string>
+    <string name="debug_esp_no_answer">Engine antwortet nicht</string>
+    <string name="debug_firmware_hint">Der Warner ruht während des Schreibens, danach startet der ESP neu. Eine gewählte Datei geht an die Adresse der Anwendung; Bootloader und Partitionstabelle bleiben.</string>
+    <string name="debug_transmit">TX-Testmodus</string>
+    <string name="debug_transmit_hint">Umschalten zwischen zwei Betriebsarten. Normal: Der ESP hört auf dem ITS-Kanal und empfängt echte Fahrzeuge; gesendet wird dort nie. TX-Testmodus: Er geht ins SRD-Band und sendet, was das Rad über sich weiß, als CAM – dabei gehen Position, Tempo und Kurs unsigniert und im Klartext hinaus, jeder in Reichweite kann sie mitlesen. Echte Fahrzeuge sind dort nicht zu hören. Die LED am ESP zeigt die Betriebsart: grün normal, magenta TX-Test.</string>
+    <string name="debug_transmit_needs_firmware">Nicht möglich: Diese Firmware kann die Betriebsart nicht wechseln. Firmware ab 0.6 nötig.</string>
+    <string name="debug_transmit_needs_esp">Nicht möglich: Es hängt kein ESP am USB.</string>
+    <string name="debug_transmit_off">Normalbetrieb auf %1$d MHz: echte Fahrzeuge, es geht nichts über Funk hinaus.</string>
+    <string name="debug_transmit_off_unknown">Normalbetrieb: echte Fahrzeuge, es geht nichts über Funk hinaus.</string>
+    <string name="debug_transmit_on">TX-Testmodus auf %1$d MHz, es wird gesendet. Zähler stehen in der Diagnose darunter.</string>
+    <string name="debug_transmit_on_receive_only">TX-Testmodus auf %1$d MHz. Diese Firmware kann nicht senden, sie hört nur dort – echte Fahrzeuge sind nicht zu empfangen.</string>
+    <string name="debug_transmit_confirm">In den TX-Testmodus wechseln? Der ESP verlässt den ITS-Kanal, hört also keine echten Fahrzeuge mehr, und gibt Position, Tempo und Kurs über Funk aus. Nur dort erlaubt, wo das SRD-Band genutzt werden darf.</string>
+    <string name="debug_transmit_confirm_action">In den Testmodus</string>    <string name="debug_firmware_flash">Mitgelieferte Firmware flashen</string>
+    <string name="debug_firmware_file">Firmware aus Datei …</string>
+    <string name="debug_firmware_probe">Nur den ROM-Bootloader fragen</string>
+    <string name="debug_firmware_running">Läuft…</string>
+    <string name="debug_firmware_confirm_title">Firmware schreiben?</string>
+    <string name="debug_firmware_confirm_bundled">Der ESP bekommt Firmware %1$s und ist dabei einige Sekunden nicht empfangsbereit.</string>
+    <string name="debug_firmware_confirm_file">%1$s geht an die Adresse der Anwendung. Geprüft wird nur der Kopf des Bildes – was drinsteht, verantwortest du.</string>
+    <string name="debug_firmware_confirm_action">Schreiben</string>
+    <string name="debug_firmware_none">Kein ESP angesteckt (App bringt Firmware %1$s mit)</string>
+    <string name="debug_firmware_unreachable">ESP steckt, die App liest ihn aber nicht (Warner gestoppt oder USB-Freigabe fehlt)</string>
+    <string name="debug_firmware_silent">ESP meldet keinen Status: Firmware fehlt oder ist defekt. Flashen nötig (App bringt %1$s mit).</string>
+    <string name="debug_firmware_app_too_old">Firmware %1$s verlangt eine neuere App (versionCode ab %2$d, diese ist %3$d). Mitgelieferte Firmware %4$s flashen.</string>
+    <string name="debug_firmware_outdated">Firmware %1$s ist älter als die mitgelieferte %2$s – Update möglich</string>
+    <string name="debug_firmware_current">Firmware %1$s, aktuell</string>
+    <string name="debug_firmware_newer">Firmware %1$s ist neuer als die mitgelieferte %2$s – fremd geflasht</string>
+    <string name="debug_usb_capture">USB-Strom mitschneiden</string>
+    <string name="debug_usb_capture_share">Letzten Mitschnitt teilen</string>
+    <string name="debug_usb_capture_none">Noch kein abgeschlossener Mitschnitt</string>
+    <string name="debug_usb_replay">Mitschnitt abspielen …</string>
+    <string name="debug_usb_replay_stop">Abspielen beenden</string>
+    <string name="debug_usb_replay_running">Spielt ab statt des ESP: %1$s</string>
+    <string name="debug_usb_replay_invalid">Kein USB-Mitschnitt (PFUSB001)</string>
+    <string name="debug_native_hint">Dekodiert mitgeschnittene CAM, SPATEM und MAPEM mit demselben Code wie der Pi und baut den GN-Router auf.</string>
+    <string name="debug_native_self_test">Selbsttest</string>
+
+    <string name="settings_full_screen_granted">Freigabe „Vollbild-Benachrichtigungen“: erteilt.</string>
+    <string name="settings_full_screen_missing">Freigabe „Vollbild-Benachrichtigungen“ fehlt: Der Bildschirm bleibt aus.</string>
+    <string name="settings_full_screen_grant">Freigabe öffnen</string>
+
+    <string name="settings_title">Einstellungen</string>
+    <string name="settings_version">Version %1$s (%3$s), gebaut %2$s</string>
+    <string name="version_unknown">ohne Repository</string>
+    <string name="settings_speech">Sprachausgabe</string>
+    <string name="settings_speech_hint">Töne und Vibration bleiben, auch wenn die Sprache aus ist.</string>
+    <string name="settings_caution_speech">Gelbe Warnung</string>
+    <string name="settings_danger_speech">Rote Warnung</string>
+    <string name="settings_speech_full">Vollständig: „Auf neun Uhr ein Auto“</string>
+    <string name="settings_speech_short">Kurz: „Neun Uhr!“</string>
+    <string name="settings_speech_off">Aus</string>
+    <string name="settings_announce_hazards">Einsatzfahrzeuge und Gefahrenstellen</string>
+    <string name="settings_announce_hazards_hint">Ansage bei Rettungsfahrzeugen im Einsatz und bei gemeldeten Gefahrenstellen.</string>
+    <string name="settings_announce_info">Zustand ansagen</string>
+    <string name="settings_announce_info_hint">Verbunden, Verbindung verloren, Funkempfänger.</string>
+    <string name="settings_turn_click">Blinker-Klicken in Kurven</string>
+    <string name="settings_turn_click_hint">Nur mit Fahrtrichtung „GNSS + Gyroskop“.</string>
+    <string name="settings_show_notifications">Warnungen als Benachrichtigung</string>
+    <string name="settings_show_notifications_hint">Banner, auch über anderen Apps. Gelangt so auch auf eine gekoppelte Smartwatch.</string>
+    <string name="settings_wake_screen">Bildschirm bei Warnungen aufwecken</string>
+    <string name="settings_wake_screen_hint">Zeigt das Lagebild, auch bei ausgeschaltetem oder gesperrtem Bildschirm.</string>
+    <string name="settings_announce_traffic_jam">Staumeldungen ansagen</string>
+    <string name="settings_announce_traffic_jam_hint">Angezeigt werden sie immer, auch ohne Ansage.</string>
+    <string name="settings_announce_signal_change">Ampel-Countdown ansagen</string>
+    <string name="settings_announce_signal_change_hint">„Noch fünf Sekunden bis Grün“ – nur bei Ampeln, die eine Restzeit melden.</string>
+    <string name="settings_announce_crossing">„Fußgänger kreuzen“ ansagen</string>
+    <string name="settings_announce_wide_oncoming">Breite Fahrzeuge in der Einbahnstraße</string>
+    <string name="settings_announce_wide_oncoming_hint">Doppelton und Ansage, wenn in einer Einbahnstraße, die das Rad in Gegenrichtung befährt, ein breites Fahrzeug entgegenkommt. Nur mit Offline-Karte und nur bei Fahrzeugen, die ihre Breite selbst melden.</string>
+    <string name="settings_announce_crossing_hint">Wenn die eigene Ampel auf Grün springt und eine Furt auf dem Weg ebenfalls Grün hat. Nur im Warten an der Ampel.</string>
+    <string name="settings_map_range">Ausschnitt des Lagebilds</string>
+    <string name="settings_map_range_auto">Automatisch: langsam nah, schnell weit</string>
+    <string name="settings_map_range_near">Nah (25 m bis zum Rand)</string>
+    <string name="settings_map_range_medium">Mittel (60 m)</string>
+    <string name="settings_map_range_far">Weit (150 m)</string>
+    <string name="settings_direction_style">Richtungsangaben</string>
+    <string name="settings_direction_relative">„Hinten links ein Lkw“</string>
+    <string name="settings_direction_clock">„Auf sieben Uhr ein Lkw“ (12 Uhr = vorn)</string>
+    <string name="settings_display">Lagebild</string>
+    <string name="settings_show_other_vehicles">Unkritische Fahrzeuge anzeigen</string>
+    <string name="settings_show_junction">Ampeln der ganzen Kreuzung zeigen</string>
+    <string name="settings_show_junction_hint">Zeichnet alle Zufahrten und Fußgängerfurten der nächsten Ampelkreuzung in der Farbe ihres Signals. Rot für die anderen heißt nicht „frei“: Es gilt die eigene Ampel.</string>
+    <string name="settings_map_none">Keine Karte geladen.</string>
+    <string name="settings_map_present">Karten geladen: %1$d Datei(en), %2$d Kacheln.</string>
+    <string name="settings_map_importing">Karte wird importiert …</string>
+    <string name="settings_map_imported">Karte importiert (%1$d Kacheln).</string>
+    <string name="settings_map_invalid">Das ist keine gültige Kartendatei (.cbrm).</string>
+    <string name="settings_show_map">Straßen im Lagebild anzeigen</string>
+    <string name="settings_map_import">Karte importieren</string>
+    <string name="settings_map_delete">Importierte Karte löschen</string>
+    <string name="settings_map_attribution">Kartendaten © OpenStreetMap-Mitwirkende, ODbL. Die Kartendatei (.cbrm) wird mit „docker compose run --rm build-map“ erzeugt.</string>
+    <string name="settings_use_acceleration">Bremsen und Anfahren erkennen</string>
+    <string name="settings_use_acceleration_hint">Der Beschleunigungssensor fließt in die Bewertung ein: Anfahren an der Ampel warnt früher, deutliches Bremsen verhindert neue Warnungen (eine laufende bleibt). Erst nach einigen Minuten Fahrt, wenn der Sensor zur Halterung passt (Smartphone hochkant, Oberkante nach vorn).</string>
+    <string name="settings_heading_source">Fahrtrichtung (bei Position vom Smartphone)</string>
+    <string name="settings_heading_gnss">Nur GNSS – im Stand eingefroren</string>
+    <string name="settings_heading_fused">GNSS + Gyroskop – auch im Stand und in Kurven</string>
+    <string name="settings_simulation">Feste Position (Test)</string>
+    <string name="settings_simulation_hint">Sendet statt der echten Position feste Werte an den Warner. Nur zum Testen – vor der Fahrt ausschalten!</string>
+    <string name="settings_simulation_enabled">Feste Position verwenden</string>
+    <string name="settings_simulation_plus_code">Plus Code (z. B. 9F397552+CR oder 7552+CR Wuppertal)</string>
+    <string name="settings_simulation_plus_code_apply">Als Breite und Länge eintragen</string>
+    <string name="settings_simulation_plus_code_invalid">Kein lesbarer Plus Code. Verkürzte Codes beziehen sich auf die eingetragene Breite und Länge.</string>
+    <string name="settings_simulation_latitude">Breite in Grad (z. B. 52.5163)</string>
+    <string name="settings_simulation_longitude">Länge in Grad (z. B. 13.3777)</string>
+    <string name="settings_simulation_heading">Fahrtrichtung in Grad (0 = Nord, 90 = Ost)</string>
+    <string name="settings_simulation_speed">Geschwindigkeit in km/h</string>
+    <string name="settings_simulation_apply">Werte übernehmen</string>
+    <string name="settings_simulation_invalid">Ungültige Werte: Breite −90 bis 90, Länge −180 bis 180, Richtung 0 bis unter 360, Geschwindigkeit 0 bis 140.</string>
+
+    <string name="state_starting">Startet …</string>
+    <string name="state_stopped">Gestoppt</string>
+    <string name="state_searching">Suche Warner …</string>
+    <string name="state_connecting">Verbinde …</string>
+    <string name="state_connected">Verbunden</string>
+    <string name="state_disconnected">Getrennt – versuche erneut</string>
+    <string name="state_usb_searching">Warte auf ESP32 am USB …</string>
+    <string name="state_usb_permission">USB-Freigabe bestätigen</string>
+    <string name="state_usb_connected">ESP32 verbunden</string>
+    <string name="state_usb_disconnected">ESP32 getrennt</string>
+    <string name="state_replay_running">Mitschnitt läuft</string>
+    <string name="state_replay_restarting">Mitschnitt startet von vorn …</string>
+
+    <string name="gnss_phone">Smartphone-GPS</string>
+    <string name="gnss_capture">Mitschnitt</string>
+    <string name="gnss_simulated">SIMULIERT</string>
+
+    <string name="toast_battery_already">Akku-Optimierung ist bereits aus.</string>
+
+    <!-- Einrichtung beim ersten Start -->
+    <string name="onboarding_title">Einrichtung</string>
+    <string name="onboarding_progress">Schritt %1$d/%2$d</string>
+    <string name="onboarding_skip">Überspringen</string>
+    <string name="onboarding_next">Weiter</string>
+    <string name="onboarding_finish">Fertig</string>
+    <string name="onboarding_granted">Erledigt.</string>
+    <string name="menu_onboarding">Einrichtung</string>
+
+    <string name="onboarding_welcome_title">Pedalfunk empfängt Funk von Fahrzeugen und Ampeln</string>
+    <string name="onboarding_welcome_body">Ein ESP32 am USB hört mit, was Fahrzeuge und Ampeln in der Nähe
+        funken. Die App bewertet daraus, was dir in die Quere kommen könnte, und sagt es an.
+
+Es gilt immer das,
+        was du selbst siehst. Die Anzeige ist eine Hilfe, kein Ersatz für den Blick auf die Straße – sie kennt nur,
+        was funkt, und das sind längst nicht alle.
+
+Die nächsten Schritte richten die Berechtigungen ein. Du kannst
+        jeden überspringen und später unter Menü → Einrichtung nachholen.</string>
+    <string name="onboarding_welcome_action">Los geht\'s</string>
+
+    <string name="onboarding_location_title">Standort</string>
+    <string name="onboarding_location_body">Ohne die eigene Position lässt sich nicht rechnen, ob ein Fahrzeug
+        auf dich zufährt oder an dir vorbei. Sie bleibt auf dem Gerät.
+
+„Bei Nutzung der App“ genügt – der
+        Empfang läuft als Vordergrunddienst.</string>
+    <string name="onboarding_location_action">Standort erlauben</string>
+
+    <string name="onboarding_notifications_title">Benachrichtigungen</string>
+    <string name="onboarding_notifications_body">Warnungen erscheinen als Benachrichtigung, auch wenn das Smartphone
+        in der Tasche steckt. Ohne diese Erlaubnis bleiben Ton und Vibration, aber es gibt nichts zu sehen.</string>
+    <string name="onboarding_notifications_action">Benachrichtigungen erlauben</string>
+
+    <string name="onboarding_fullscreen_title">Warnungen auf dem Sperrbildschirm</string>
+    <string name="onboarding_fullscreen_body">Damit eine Warnung den Bildschirm aufweckt und über dem
+        Sperrbildschirm steht, braucht Pedalfunk eine eigene Erlaubnis in den Systemeinstellungen.
+
+Android
+        öffnet dazu seine eigene Seite. Danach mit der Zurück-Taste hierher.</string>
+    <string name="onboarding_fullscreen_action">In den Einstellungen erlauben</string>
+
+    <string name="onboarding_battery_title">Akku-Ausnahme</string>
+    <string name="onboarding_battery_body">Android darf Apps im Hintergrund anhalten. Passiert das während der
+        Fahrt, kommen keine Warnungen mehr – ohne dass du es merkst.
+
+Android öffnet seine eigene Seite.
+        Danach mit der Zurück-Taste hierher.</string>
+    <string name="onboarding_battery_action">Ausnahme einrichten</string>
+
+    <string name="onboarding_usb_title">ESP32 am USB</string>
+    <string name="onboarding_usb_body">Der Empfänger kommt an die Buchse „USB“ des Boards, nicht an „UART“.
+        
+
+Beim ersten Anstecken fragt Android, ob Pedalfunk auf das Gerät zugreifen darf. Setz dort den Haken
+        bei „Immer für dieses Gerät verwenden“, dann kommt die Frage nicht wieder. Vorher lässt sich die
+        Erlaubnis nicht erteilen – Android vergibt sie nur für ein angestecktes Gerät.</string>
+    <string name="onboarding_usb_body_attached">Ein ESP32 steckt bereits. Du kannst den Zugriff gleich hier
+        erlauben – setz dabei den Haken bei „Immer für dieses Gerät verwenden“.</string>
+    <string name="onboarding_usb_action">Verstanden</string>
+    <string name="onboarding_usb_action_attached">Zugriff erlauben</string>
+
+    <string name="onboarding_maps_title">Straßenkarte</string>
+    <string name="onboarding_maps_body">Mit einer Karte erkennt Pedalfunk, ob ein Fahrzeug auf deinem Weg ist
+        oder auf einer Straße darunter, ob du auf einem Radweg neben der Fahrbahn fährst und wo Kreuzungen
+        liegen. Ohne Karte läuft alles Übrige weiter, nur diese Schlüsse fallen weg.
+
+Wähle gleich dein
+        Bundesland bzw. deinen Kanton aus – die Liste steht oben auf der nächsten Seite.</string>
+    <string name="onboarding_maps_action">Region laden</string>
+    <string name="onboarding_maps_installed">Eine Karte ist schon geladen.</string>
+
+    <!-- Statussymbole in der Kopfleiste: nur für die Sprachausgabe, sichtbar ist das Symbol -->
+    <string name="status_esp_ok">Empfänger verbunden</string>
+    <string name="status_esp_missing">Empfänger fehlt</string>
+    <string name="status_radio_ok">Funk bereit</string>
+    <string name="status_radio_missing">Funk nicht bereit</string>
+    <string name="status_radio_silent">Empfänger meldet sich nicht</string>
+    <string name="status_position_ok">Position vorhanden</string>
+    <string name="status_position_missing">Keine Position</string>
+    <!-- Grund im Lagebild, wenn nichts empfangen wird -->
+    <string name="blocked_no_position">Keine Position</string>
+    <string name="blocked_no_esp">ESP nicht angeschlossen</string>
+    <string name="blocked_esp_silent">ESP meldet sich nicht</string>
+    <string name="firmware_hint">ESP meldet sich nicht – hier tippen, um die Firmware zu schreiben</string>
+    <string name="blocked_radio">Funkempfänger nicht bereit</string>
+
+    <string name="status_details_title">Empfang</string>
+    <string name="status_details_loading">%1$s\n\nZähler werden geholt …</string>
+    <string name="status_details_none">%1$s\n\nKeine Zähler: Die Auswertung läuft gerade nicht.</string>
+    <string name="status_label_esp">ESP</string>
+    <string name="status_label_radio">ITS</string>
+    <string name="status_label_position">GNSS</string>
+    <string name="compass_description">Kompass: Die Nadel zeigt nach Norden</string>
+</resources>

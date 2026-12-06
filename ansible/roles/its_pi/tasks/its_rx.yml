@@ -1,0 +1,98 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+- name: Konfigurationsverzeichnis für its-rx
+  ansible.builtin.file:
+    path: /etc/its-rx
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Straßenkarte übertragen
+  when: its_pi_map_file | length > 0
+  block:
+    - name: Verzeichnis für die Straßenkarte
+      ansible.builtin.file:
+        path: /var/lib/its-rx
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Straßenkarte kopieren
+      ansible.builtin.copy:
+        src: "{{ its_pi_map_file }}"
+        dest: /var/lib/its-rx/roads.cbrm
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Dienst its-rx neu starten
+
+- name: Straßenkarte entfernen
+  ansible.builtin.file:
+    path: /var/lib/its-rx/roads.cbrm
+    state: absent
+  when: its_pi_map_file | length == 0
+  notify: Dienst its-rx neu starten
+
+- name: Dienst its-rx konfigurieren
+  ansible.builtin.template:
+    src: its-rx.conf.j2
+    dest: /etc/its-rx/its-rx.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Dienst its-rx neu starten
+
+- name: OCB-Interface konfigurieren
+  ansible.builtin.template:
+    src: its-ocb.j2
+    dest: /etc/default/its-ocb
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - OCB-Interface neu einrichten
+    - Dienst its-rx neu starten
+
+# NetworkManager sperrt bei "WLAN aus" per rfkill jedes WLAN-Funkgerät – auch das nicht verwaltete its0.
+# Pi OS Lite startet ohne WLAN-Land mit "aus". Ohne NetworkManager ist nichts zu tun.
+- name: WLAN-Schalter von NetworkManager lesen
+  ansible.builtin.command: nmcli radio wifi
+  register: its_pi_nm_wifi
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: its_pi_pcie_enable | bool
+
+- name: WLAN-Schalter von NetworkManager einschalten (sonst rfkill-Sperre für its0)
+  ansible.builtin.command: nmcli radio wifi on
+  changed_when: true
+  when:
+    - its_pi_pcie_enable | bool
+    - its_pi_nm_wifi.rc | default(1) == 0
+    - its_pi_nm_wifi.stdout | trim == 'disabled'
+
+# Früher an multi-user.target gehängt – wartete ohne Funkkarte 30 s beim Booten
+- name: Alte Aktivierung der OCB-Einrichtung entfernen
+  ansible.builtin.file:
+    path: /etc/systemd/system/multi-user.target.wants/its-ocb.service
+    state: absent
+
+# Startet von selbst, sobald its0 auftaucht. OCB auf 5,9 GHz gelingt nur mit dem ITS-Kernel.
+# Im Check-Modus vor der Erstinstallation gibt es die Units noch nicht
+- name: OCB-Einrichtung an das Interface its0 binden
+  ansible.builtin.systemd_service:
+    name: its-ocb.service
+    enabled: true
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Dienst its-rx aktivieren und starten
+  ansible.builtin.systemd_service:
+    name: its-rx.service
+    enabled: true
+    state: started
+  ignore_errors: "{{ ansible_check_mode }}"

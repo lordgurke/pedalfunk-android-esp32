@@ -1,0 +1,456 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+    SPDX-License-Identifier: Apache-2.0
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsTitle"
+            android:text="@string/settings_title" />
+
+        <TextView
+            style="@style/SettingsSubtitle"
+            android:text="@string/settings_subtitle" />
+
+        <TextView
+            android:id="@+id/direction_style_label"
+            style="@style/SectionHeading"
+            android:text="@string/settings_direction_style" />
+
+        <RadioGroup
+            android:id="@+id/direction_style"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:labelFor="@id/direction_style_label">
+
+            <RadioButton
+                android:id="@+id/direction_relative"
+                style="@style/SettingsChoice"
+                android:text="@string/settings_direction_relative" />
+
+            <RadioButton
+                android:id="@+id/direction_clock"
+                style="@style/SettingsChoice"
+                android:text="@string/settings_direction_clock" />
+        </RadioGroup>
+
+        <TextView
+            style="@style/SectionHeading"
+            android:text="@string/settings_speech" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:text="@string/settings_speech_hint" />
+
+        <TextView
+            android:id="@+id/caution_speech_label"
+            style="@style/SettingsHint"
+            android:text="@string/settings_caution_speech" />
+
+        <RadioGroup
+            android:id="@+id/caution_speech"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:labelFor="@id/caution_speech_label">
+
+            <RadioButton
+                android:id="@+id/caution_speech_full"
+                style="@style/SettingsChoice"
+                android:text="@string/settings_speech_full" />
+
+            <RadioButton
+                android:id="@+id/caution_speech_short"
+                style="@style/SettingsChoice"
+                android:text="@string/settings_speech_short" />
+
+            <RadioButton
+                android:id="@+id/caution_speech_off"
+                style="@style/SettingsChoice"
+                android:text="@string/settings_speech_off" />
+        </RadioGroup>
+
+        <TextView
+            android:id="@+id/danger_speech_label"
+            style="@style/SettingsHint"
+            android:text="@string/settings_danger_speech" />
+
+        <RadioGroup
+            android:id="@+id/danger_speech"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:labelFor="@id/danger_speech_label">
+
+            <RadioButton
+                android:id="@+id/danger_speech_full"
+                style="@style/SettingsChoice"
+                android:text="@string/settings_speech_full" />
+
+            <RadioButton
+                android:id="@+id/danger_speech_short"
+                style="@style/SettingsChoice"
+                android:text="@string/settings_speech_short" />
+
+            <RadioButton
+                android:id="@+id/danger_speech_off"
+                style="@style/SettingsChoice"
+                android:text="@string/settings_speech_off" />
+        </RadioGroup>
+
+        <TextView
+            style="@style/SectionHeading"
+            android:text="@string/settings_group_announce" />
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout style="@style/SettingRowHeader">
+
+                <TextView
+                    style="@style/SettingRowTitle"
+                    android:labelFor="@+id/announce_signal_change"
+                    android:text="@string/settings_announce_signal_change" />
+
+                <Switch
+                    android:id="@id/announce_signal_change"
+                    style="@style/SettingRowSwitch" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingRowHint"
+                android:text="@string/settings_announce_signal_change_hint" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout style="@style/SettingRowHeader">
+
+                <TextView
+                    style="@style/SettingRowTitle"
+                    android:labelFor="@+id/announce_crossing"
+                    android:text="@string/settings_announce_crossing" />
+
+                <Switch
+                    android:id="@id/announce_crossing"
+                    style="@style/SettingRowSwitch" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingRowHint"
+                android:text="@string/settings_announce_crossing_hint" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout style="@style/SettingRowHeader">
+
+                <TextView
+                    style="@style/SettingRowTitle"
+                    android:labelFor="@+id/announce_wide_oncoming"
+                    android:text="@string/settings_announce_wide_oncoming" />
+
+                <Switch
+                    android:id="@id/announce_wide_oncoming"
+                    style="@style/SettingRowSwitch" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingRowHint"
+                android:text="@string/settings_announce_wide_oncoming_hint" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout style="@style/SettingRowHeader">
+
+                <TextView
+                    style="@style/SettingRowTitle"
+                    android:labelFor="@+id/announce_hazards"
+                    android:text="@string/settings_announce_hazards" />
+
+                <Switch
+                    android:id="@id/announce_hazards"
+                    style="@style/SettingRowSwitch" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingRowHint"
+                android:text="@string/settings_announce_hazards_hint" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout style="@style/SettingRowHeader">
+
+                <TextView
+                    style="@style/SettingRowTitle"
+                    android:labelFor="@+id/announce_traffic_jam"
+                    android:text="@string/settings_announce_traffic_jam" />
+
+                <Switch
+                    android:id="@id/announce_traffic_jam"
+                    style="@style/SettingRowSwitch" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingRowHint"
+                android:text="@string/settings_announce_traffic_jam_hint" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout style="@style/SettingRowHeader">
+
+                <TextView
+                    style="@style/SettingRowTitle"
+                    android:labelFor="@+id/announce_info"
+                    android:text="@string/settings_announce_info" />
+
+                <Switch
+                    android:id="@id/announce_info"
+                    style="@style/SettingRowSwitch" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingRowHint"
+                android:text="@string/settings_announce_info_hint" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout style="@style/SettingRowHeader">
+
+                <TextView
+                    style="@style/SettingRowTitle"
+                    android:labelFor="@+id/turn_click"
+                    android:text="@string/settings_turn_click" />
+
+                <Switch
+                    android:id="@id/turn_click"
+                    style="@style/SettingRowSwitch" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingRowHint"
+                android:text="@string/settings_turn_click_hint" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/SectionHeading"
+            android:text="@string/settings_group_notifications" />
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout style="@style/SettingRowHeader">
+
+                <TextView
+                    style="@style/SettingRowTitle"
+                    android:labelFor="@+id/show_notifications"
+                    android:text="@string/settings_show_notifications" />
+
+                <Switch
+                    android:id="@id/show_notifications"
+                    style="@style/SettingRowSwitch" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingRowHint"
+                android:text="@string/settings_show_notifications_hint" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout style="@style/SettingRowHeader">
+
+                <TextView
+                    style="@style/SettingRowTitle"
+                    android:labelFor="@+id/wake_screen"
+                    android:text="@string/settings_wake_screen" />
+
+                <Switch
+                    android:id="@id/wake_screen"
+                    style="@style/SettingRowSwitch" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingRowHint"
+                android:text="@string/settings_wake_screen_hint" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/SectionHeading"
+            android:text="@string/settings_group_permissions" />
+
+        <TextView
+            android:id="@+id/full_screen_status"
+            style="@style/SettingsHint" />
+
+        <Button
+            android:id="@+id/full_screen_grant"
+            style="@style/ToolbarButton"
+            android:minHeight="48dp"
+            android:text="@string/settings_full_screen_grant" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:text="@string/settings_battery_hint" />
+
+        <Button
+            android:id="@+id/button_battery"
+            style="@style/ToolbarButton"
+            android:minHeight="48dp"
+            android:text="@string/action_battery" />
+
+        <TextView
+            style="@style/SectionHeading"
+            android:text="@string/settings_display" />
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout style="@style/SettingRowHeader">
+
+                <TextView
+                    style="@style/SettingRowTitle"
+                    android:labelFor="@+id/show_other_vehicles"
+                    android:text="@string/settings_show_other_vehicles" />
+
+                <Switch
+                    android:id="@id/show_other_vehicles"
+                    style="@style/SettingRowSwitch" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout style="@style/SettingRowHeader">
+
+                <TextView
+                    style="@style/SettingRowTitle"
+                    android:labelFor="@+id/show_junction"
+                    android:text="@string/settings_show_junction" />
+
+                <Switch
+                    android:id="@id/show_junction"
+                    style="@style/SettingRowSwitch" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingRowHint"
+                android:text="@string/settings_show_junction_hint" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/map_range_label"
+            style="@style/SectionHeading"
+            android:text="@string/settings_map_range" />
+
+        <RadioGroup
+            android:id="@+id/map_range"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:labelFor="@id/map_range_label">
+
+            <RadioButton
+                android:id="@+id/map_range_auto"
+                style="@style/SettingsChoice"
+                android:text="@string/settings_map_range_auto" />
+
+            <RadioButton
+                android:id="@+id/map_range_near"
+                style="@style/SettingsChoice"
+                android:text="@string/settings_map_range_near" />
+
+            <RadioButton
+                android:id="@+id/map_range_medium"
+                style="@style/SettingsChoice"
+                android:text="@string/settings_map_range_medium" />
+
+            <RadioButton
+                android:id="@+id/map_range_far"
+                style="@style/SettingsChoice"
+                android:text="@string/settings_map_range_far" />
+        </RadioGroup>
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout style="@style/SettingRowHeader">
+
+                <TextView
+                    style="@style/SettingRowTitle"
+                    android:labelFor="@+id/show_map"
+                    android:text="@string/settings_show_map" />
+
+                <Switch
+                    android:id="@id/show_map"
+                    style="@style/SettingRowSwitch" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/map_status"
+            style="@style/SettingsHint" />
+
+        <!-- Von hier aus zum Kartenmaterial: die Reichweite nützt nichts ohne geladene Karte -->
+        <Button
+            android:id="@+id/button_maps"
+            style="@style/ToolbarButton"
+            android:minHeight="48dp"
+            android:text="@string/settings_map_open" />
+
+        <TextView
+            android:id="@+id/heading_source_label"
+            style="@style/SectionHeading"
+            android:text="@string/settings_heading_source" />
+
+        <RadioGroup
+            android:id="@+id/heading_source"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:labelFor="@id/heading_source_label">
+
+            <RadioButton
+                android:id="@+id/heading_gnss"
+                style="@style/SettingsChoice"
+                android:text="@string/settings_heading_gnss" />
+
+            <RadioButton
+                android:id="@+id/heading_fused"
+                style="@style/SettingsChoice"
+                android:text="@string/settings_heading_fused" />
+        </RadioGroup>
+
+        <LinearLayout style="@style/SettingRow">
+
+            <LinearLayout style="@style/SettingRowHeader">
+
+                <TextView
+                    style="@style/SettingRowTitle"
+                    android:labelFor="@+id/use_acceleration"
+                    android:text="@string/settings_use_acceleration" />
+
+                <Switch
+                    android:id="@id/use_acceleration"
+                    style="@style/SettingRowSwitch" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingRowHint"
+                android:text="@string/settings_use_acceleration_hint" />
+        </LinearLayout>
+
+                <Button
+            android:id="@+id/button_back"
+            style="@style/ToolbarButton"
+            android:layout_marginTop="24dp"
+            android:text="@string/action_back" />
+    </LinearLayout>
+</ScrollView>

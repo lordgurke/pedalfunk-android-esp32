@@ -1,0 +1,36 @@
+[Unit]
+Description=Szenario-Simulator: spielt eine aufgezeichnete Fahrt mit Fahrzeugen und Ampeln ab
+# Simulierte und echte Frames nicht mischen: Die MQTT-Brücke pausiert solange. Sie nimmt beim Stoppen das
+# virtuelle Interface mit – erst wenn das erledigt ist, wird es hier neu angelegt.
+Conflicts=its-mqtt-bridge.service
+After=its-mqtt-bridge.service its-rx.service
+
+[Service]
+Type=simple
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=-/etc/its-rx/its-scenario
+# "+" = als root: Interface anlegen bzw. danach aufräumen
+ExecStartPre=+/usr/bin/its-mqtt-feed-setup up
+ExecStartPre=/usr/bin/its-scenario compile
+ExecStart=/usr/bin/its-sim --play /run/its-scenario/timeline.json --interface its0-feed
+ExecStopPost=+/usr/bin/its-scenario finished
+
+# Wie its-rx: nur Raw-Socket, sonst keinerlei Rechte
+User=its-rx
+Group=its-rx
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/run/its-scenario
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_PACKET AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native

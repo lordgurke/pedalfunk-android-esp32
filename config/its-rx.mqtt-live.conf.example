@@ -1,0 +1,18 @@
+# its-rx mit echten Frames über die MQTT-Brücke (docker compose --profile mqtt-live up) – nicht für den Pi
+# Kopieren nach config/its-rx.mqtt-live.local.conf (nicht im Git) und die Position anpassen.
+
+[link]
+interface = lo
+
+[positioning]
+# Feste Ego-Position in Empfangsreichweite des Nodes, z.B. an der Straße davor.
+# GeoBroadcast-Nachrichten (DENM) kommen nur an, wenn die Position im Zielgebiet liegt.
+source = static
+static-latitude = 52.5163
+static-longitude = 13.3777
+static-heading = 0
+
+[ui]
+listen-address = 0.0.0.0
+listen-port = 8765
+document-root = /opt/its/public

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+    SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <color name="background">#FF0B0D10</color>
+    <color name="surface">#FF161A20</color>
+    <color name="text">#FFF2F4F7</color>
+    <color name="accent">#FF35B58C</color>
+    <color name="muted">#FF8A93A0</color>
+    <color name="scrim">#99000000</color>
+    <!-- Verkehrsblau RAL 5017, wie die blauen Zeichen der StVO -->
+    <color name="stvo_blue">#FF0B4F9E</color>
+    <!-- Hinterlegung eines Status-Symbols, das ein Problem meldet -->
+    <color name="status_warn">#FFE8A600</color>
+    <!--
+        Hinterlegung eines Status-Symbols, das in Ordnung ist. Gedämpft, damit das weiße Symbol darauf
+        auf 4,5:1 kommt (accent wären nur 2,3:1); gegen den Seitenhintergrund bleiben 3,9:1, die
+        Hinterlegung ist also als solche erkennbar.
+    -->
+    <color name="status_ok">#FF2A7D63</color>
+</resources>

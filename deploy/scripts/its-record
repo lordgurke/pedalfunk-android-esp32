@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+# Schneidet mit, was its0 empfängt – zusammen mit GNSS-Spur und Signalstärke je Sender (docs/mitschnitt.md).
+# Läuft als its-record.service. Jeder Start legt eine eigene Sitzung an:
+#
+#   <JJJJMMTT-HHMMSS>/rx.pcapN       Rohrahmen (GeoNetworking, EtherType 0x8947), Ringpuffer
+#                     gnss.jsonl     gpsd-TPV, einer je Sekunde, davor die Systemzeit – so passt die Spur auch
+#                                    zu den Zeitstempeln im pcap, wenn die Uhr nach dem Booten noch falsch ging
+#                     stations.txt   "iw station dump" in festem Takt: Signal je Sender und Antenne
+#                     info.txt       Kernel, Paketversion, Interface und Kanal beim Start
+#
+# Reiner Empfang: tcpdump lauscht ohne Promiscuous Mode, iw liest nur.
+set -euo pipefail
+
+interface="${ITS_INTERFACE:-its0}"
+record_dir="${STATE_DIRECTORY:-/var/lib/its-record}"
+keep_days="${ITS_RECORD_KEEP_DAYS:-30}"
+file_megabytes="${ITS_RECORD_FILE_MB:-100}"
+file_count="${ITS_RECORD_FILE_COUNT:-10}"
+station_interval="${ITS_RECORD_STATION_INTERVAL:-2}"
+
+if [[ ! "${interface}" =~ ^[A-Za-z0-9_.-]{1,15}$ ]]; then
+    echo "Ungültiger Interface-Name: ${interface}" >&2
+    exit 2
+fi
+for setting in keep_days file_megabytes file_count station_interval; do
+    if [[ ! "${!setting}" =~ ^[0-9]{1,6}$ ]]; then
+        echo "${setting} muss eine ganze Zahl sein: ${!setting}" >&2
+        exit 2
+    fi
+done
+if (( file_megabytes < 1 || file_count < 1 || station_interval < 1 )); then
+    echo "Dateigröße, Dateianzahl und Takt müssen mindestens 1 sein" >&2
+    exit 2
+fi
+
+# Alte Sitzungen aufräumen; das Verzeichnis ändert sich mit jeder neuen Datei darin
+if (( keep_days > 0 )); then
+    find "${record_dir}" -mindepth 1 -maxdepth 1 -type d -name '20[0-9][0-9][01][0-9][0-3][0-9]-*' \
+        -mtime "+${keep_days}" -exec rm -rf -- {} +
+fi
+
+session="${record_dir}/$(date +%Y%m%d-%H%M%S)"
+mkdir -m 0750 -- "${session}"
+echo "Mitschnitt nach ${session}"
+
+{
+    echo "Beginn: $(date --iso-8601=seconds)"
+    echo "Kernel: $(uname -r)"
+    echo "its-rx: $(dpkg-query -W -f='${Version}' its-rx 2>/dev/null || echo unbekannt)"
+    iw dev "${interface}" info 2>&1 || true
+} > "${session}/info.txt"
+
+# Eine Position je Sekunde genügt (wie die Aufzeichnung der App) – 5 Hz mit vollem TPV wären ~9 MB je Stunde.
+# Ohne Fix hat TPV keine Zeit und fällt weg.
+gnss_per_second()
+{
+    local line last_second=""
+    while IFS= read -r line; do
+        [[ "${line}" == *'"class":"TPV"'* && "${line}" =~ \"time\":\"([^\".]+) ]] || continue
+        [[ "${BASH_REMATCH[1]}" != "${last_second}" ]] || continue
+        last_second="${BASH_REMATCH[1]}"
+        printf '%s\n' "${line}"
+    done
+}
+
+# GNSS ist kein Muss: ohne gpsd läuft der Mitschnitt trotzdem, die Spur fehlt dann eben
+(
+    while :; do
+        gpspipe -w -uu 2>/dev/null | gnss_per_second || true
+        sleep 5
+    done
+) >> "${session}/gnss.jsonl" &
+
+# Leer, solange niemand in Reichweite ist – dann wird nichts geschrieben
+(
+    while :; do
+        dump="$(iw dev "${interface}" station dump 2>/dev/null || true)"
+        if [[ -n "${dump}" ]]; then
+            printf '@%s\n%s\n' "$(date +%s.%N)" "${dump}"
+        fi
+        sleep "${station_interval}"
+    done
+) >> "${session}/stations.txt" &
+
+# Ohne tcpdump kein Mitschnitt: endet er, endet der Dienst (systemd beendet die Hintergrundprozesse mit)
+tcpdump -i "${interface}" -p -n -U -C "${file_megabytes}" -W "${file_count}" -w "${session}/rx.pcap" \
+    ether proto 0x8947 &
+wait "$!"

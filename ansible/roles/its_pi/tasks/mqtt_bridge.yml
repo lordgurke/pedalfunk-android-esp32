@@ -1,0 +1,61 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+# Testwerkzeug: echte ITS-G5-Frames eines entfernten Empfängers per MQTT (docs/mqtt-bridge.md).
+# Ersetzt die Funkkarte durch ein veth-Paar its0/its0-feed – mit gesteckter Karte abschalten.
+- name: MQTT-Brücke einrichten
+  when: its_pi_mqtt_bridge_enabled | bool
+  block:
+    - name: MQTT-Bibliothek installieren
+      ansible.builtin.apt:
+        name: python3-paho-mqtt
+        state: present
+        install_recommends: false
+
+    - name: MQTT-Brücke konfigurieren
+      ansible.builtin.template:
+        src: its-mqtt-bridge.j2
+        dest: /etc/default/its-mqtt-bridge
+        owner: root
+        group: root
+        mode: "0644"
+      notify: MQTT-Brücke neu starten
+
+    - name: Credential-Store anlegen
+      ansible.builtin.file:
+        path: /etc/credstore
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: MQTT-Passwort übertragen (nur root lesbar, systemd reicht es an die Brücke weiter)
+      ansible.builtin.copy:
+        src: "{{ its_pi_mqtt_bridge_password_file }}"
+        dest: /etc/credstore/its-mqtt-password
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+      when: its_pi_mqtt_bridge_username | length > 0
+      notify: MQTT-Brücke neu starten
+
+    - name: MQTT-Brücke aktivieren und starten
+      ansible.builtin.systemd_service:
+        name: its-mqtt-bridge.service
+        enabled: true
+        state: started
+        daemon_reload: true
+      ignore_errors: "{{ ansible_check_mode }}"
+
+# Ohne Konfiguration startet die Unit nicht mehr (ConditionPathExists); der Handler stoppt die laufende
+- name: MQTT-Brücke abschalten
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/default/its-mqtt-bridge
+    - /etc/credstore/its-mqtt-password
+  when: not (its_pi_mqtt_bridge_enabled | bool)
+  notify: MQTT-Brücke stoppen

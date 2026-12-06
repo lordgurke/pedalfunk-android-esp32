@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+# Pi-Konfiguration (versioniert) – nur was von den Defaults abweicht, keine Geheimnisse!
+# (alle Variablen mit Erklärung: roles/its_pi/defaults/main.yml)
+
+# Kernel dauerhaft aktivieren, erst nachdem tryboot erfolgreich war
+# its_pi_kernel_activation: permanent
+
+# Nach Änderungen an Boot-Dateien automatisch neu starten
+# its_pi_reboot: true
+
+# Eingebautes WLAN anlassen (Standard: aus, Pi nur per Kabel erreichbar)
+# its_pi_disable_onboard_wifi: false
+
+# GNSS-Stick hängt am USB-Seriell-Wandler statt direkt
+# its_pi_gnss_device: /dev/ttyUSB0

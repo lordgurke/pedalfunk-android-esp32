@@ -1,0 +1,10 @@
+# Gilt für Builds mit der Repository-Wurzel als Kontext; das ist nur docker/maps-publisher.
+# Nur was ins Image gehört – build/ allein ist mehrere GB groß. (Eine Dockerfile.dockerignore
+# neben dem Dockerfile versteht nur BuildKit, der klassische Builder schickte alles.)
+*
+!LICENSE
+!NOTICE
+!tools/roadmap/*.py
+tools/roadmap/test_*.py
+!docker/map/publish-maps.sh
+!docker/maps-publisher/entrypoint.sh

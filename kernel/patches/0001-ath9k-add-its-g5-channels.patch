@@ -1,0 +1,57 @@
+diff --git a/drivers/net/wireless/ath/ath9k/Kconfig b/drivers/net/wireless/ath/ath9k/Kconfig
+index 47d570a5c..188b8cd07 100644
+--- a/drivers/net/wireless/ath/ath9k/Kconfig
++++ b/drivers/net/wireless/ath/ath9k/Kconfig
+@@ -36,6 +36,15 @@ config ATH9K
+ 
+ 	  If you choose to build a module, it'll be called ath9k.
+ 
++config ATH9K_ITS_G5_CHANNELS
++	bool "Atheros ath9k ITS-G5 channels (5860-5920 MHz)"
++	depends on ATH9K
++	default n
++	help
++	  Adds the ITS-G5 channels 172-184 (5860-5920 MHz) to the ath9k
++	  channel table, e.g. for 802.11p/OCB reception. Whether a channel
++	  may actually be used is still decided by the regulatory database.
++
+ config ATH9K_PCI
+ 	bool "Atheros ath9k PCI/PCIe bus support"
+ 	default y
+diff --git a/drivers/net/wireless/ath/ath9k/common-init.c b/drivers/net/wireless/ath/ath9k/common-init.c
+index da102c791..e77f5e57a 100644
+--- a/drivers/net/wireless/ath/ath9k/common-init.c
++++ b/drivers/net/wireless/ath/ath9k/common-init.c
+@@ -87,6 +87,16 @@ static const struct ieee80211_channel ath9k_5ghz_chantable[] = {
+ 	CHAN5G(5785, 35), /* Channel 157 */
+ 	CHAN5G(5805, 36), /* Channel 161 */
+ 	CHAN5G(5825, 37), /* Channel 165 */
++#ifdef CONFIG_ATH9K_ITS_G5_CHANNELS
++	/* ITS-G5 (ETSI EN 302 663), intended for 10 MHz OCB operation */
++	CHAN5G(5860, 38), /* Channel 172 */
++	CHAN5G(5870, 39), /* Channel 174 */
++	CHAN5G(5880, 40), /* Channel 176 */
++	CHAN5G(5890, 41), /* Channel 178 */
++	CHAN5G(5900, 42), /* Channel 180 */
++	CHAN5G(5910, 43), /* Channel 182 */
++	CHAN5G(5920, 44), /* Channel 184 */
++#endif
+ };
+ 
+ /* Atheros hardware rate code addition for short preamble */
+diff --git a/drivers/net/wireless/ath/ath9k/hw.h b/drivers/net/wireless/ath/ath9k/hw.h
+index d9d2f64c5..f1401791f 100644
+--- a/drivers/net/wireless/ath/ath9k/hw.h
++++ b/drivers/net/wireless/ath/ath9k/hw.h
+@@ -74,7 +74,11 @@
+ 
+ #define ATH9K_RSSI_BAD			-128
+ 
++#ifdef CONFIG_ATH9K_ITS_G5_CHANNELS
++#define ATH9K_NUM_CHANNELS	45
++#else
+ #define ATH9K_NUM_CHANNELS	38
++#endif
+ 
+ /* Register read/write primitives */
+ #define REG_WRITE(_ah, _reg, _val) \

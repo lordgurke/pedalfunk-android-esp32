@@ -1,0 +1,57 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+# Kartenbau für die Karten-Verteilung: baut die Regionskarten und gleicht sie mit einem S3-Bucket ab.
+# Auf dem Zielhost als docker-compose.yml ablegen, daneben .env.example nach .env kopieren und ausfüllen
+# (siehe README.md). Das Repository wird dort nicht gebraucht, das Image kommt aus einer Registry.
+#
+# Kein Dienst, sondern ein Einmal-Lauf. Den Takt gibt der Host vor (maps-publisher.timer.example):
+#
+#   docker compose run --rm maps-publisher            # bauen und abgleichen
+#   docker compose run --rm maps-publisher check      # nur Einstellungen, Schlüssel und Bucket prüfen
+#   docker compose run --rm maps-publisher sync       # nur abgleichen, ohne neu zu bauen
+services:
+  maps-publisher:
+    image: ${MAPS_IMAGE:?MAPS_IMAGE fehlt in .env}
+    restart: "no"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      MAPS_S3_ENDPOINT: ${MAPS_S3_ENDPOINT:?MAPS_S3_ENDPOINT fehlt in .env}
+      MAPS_S3_ALLOW_HTTP: ${MAPS_S3_ALLOW_HTTP:-}
+      MAPS_S3_REGION: ${MAPS_S3_REGION:-garage}
+      MAPS_S3_BUCKET: ${MAPS_S3_BUCKET:?MAPS_S3_BUCKET fehlt in .env}
+      MAPS_S3_PREFIX: ${MAPS_S3_PREFIX:-}
+      MAPS_S3_ACCESS_KEY_ID: ${MAPS_S3_ACCESS_KEY_ID:?MAPS_S3_ACCESS_KEY_ID fehlt in .env}
+      MAPS_S3_SECRET_ACCESS_KEY: ${MAPS_S3_SECRET_ACCESS_KEY:?MAPS_S3_SECRET_ACCESS_KEY fehlt in .env}
+      MAPS_SOURCE_URL: ${MAPS_SOURCE_URL:-}
+      MAPS_REGIONS: ${MAPS_REGIONS:-}
+      MAPS_KEEP_DAYS: ${MAPS_KEEP_DAYS:-}
+      MAPS_REFRESH_DAYS: ${MAPS_REFRESH_DAYS:-}
+    volumes:
+      # OSM-Auszug und gefilterte Dateien: groß, aber jederzeit neu ladbar
+      - maps-publisher-cache:/cache
+      # Ablage: Quelle für den Bucket. Geht sie verloren, holt der nächste Lauf den Index aus dem Bucket zurück.
+      - maps-publisher-store:/maps
+      # Privater Signaturschlüssel, lesbar für UID 10001
+      - ${MAPS_KEY_PATH:?MAPS_KEY_PATH fehlt in .env}:/run/secrets/map-key:ro
+    networks:
+      - s3
+
+volumes:
+  # Feste Namen ohne Projekt-Präfix: <data-root>/volumes/<name>/_data
+  maps-publisher-cache:
+    name: maps-publisher-cache
+  maps-publisher-store:
+    name: maps-publisher-store
+
+networks:
+  # Netz, in dem der S3-Dienst erreichbar ist. Braucht außerdem den Weg ins Internet (OSM-Auszug).
+  s3:
+    name: ${MAPS_S3_NETWORK:?MAPS_S3_NETWORK fehlt in .env}
+    external: true

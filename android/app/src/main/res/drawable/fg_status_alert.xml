@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+    SPDX-License-Identifier: Apache-2.0
+-->
+<!--
+    Liegt als foreground über einem Status-Symbol: das Warnzeichen klein in der oberen rechten Ecke.
+    So bleibt das Symbol selbst in voller Größe lesbar.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="13dp"
+        android:height="13dp"
+        android:drawable="@drawable/ic_status_alert"
+        android:gravity="top|end" />
+</layer-list>

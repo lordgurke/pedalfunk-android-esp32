@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+    SPDX-License-Identifier: Apache-2.0
+-->
+<!--
+    Warnzeichen an einem Status-Symbol, das ein Problem meldet. Es sitzt in der Ecke des Symbolfelds und
+    liegt damit teils auf der gelben Hinterlegung, teils auf dem Seitenhintergrund: deshalb hell gefüllt
+    mit dunklem Rand, damit es auf beidem erkennbar bleibt. Keine Tönung – die Farben sind gesetzt.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Dreieck mit dunklem Rand -->
+    <path
+        android:pathData="M12,2.5 21.5,20.5 2.5,20.5Z"
+        android:fillColor="@color/text"
+        android:strokeColor="@color/background"
+        android:strokeWidth="2.6"
+        android:strokeLineJoin="round" />
+    <!-- Ausrufezeichen -->
+    <path
+        android:pathData="M12,8.5V14.5"
+        android:strokeColor="@color/background"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M12,17.6h0.01"
+        android:strokeColor="@color/background"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round" />
+</vector>

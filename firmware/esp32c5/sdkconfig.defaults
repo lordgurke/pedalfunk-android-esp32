@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+CONFIG_IDF_TARGET="esp32c5"
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+
+# Konsole auf UART0 (Buchse "UART"); USB-Serial/JTAG gehört allein dem Datenstrom.
+# Ohne SECONDARY_NONE spiegelt ESP-IDF die Konsole zusätzlich auf USB-Serial/JTAG.
+CONFIG_ESP_CONSOLE_UART_DEFAULT=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+
+# Sendeverbot: nur WLAN-Empfang, kein Bluetooth, kein 802.15.4 (Thread/Zigbee)
+CONFIG_BT_ENABLED=n
+CONFIG_IEEE802154_ENABLED=n
+# WLAN-Einstellungen nicht im Flash ablegen (es gibt keine)
+CONFIG_ESP_WIFI_NVS_ENABLED=n
+
+# PSRAM zunächst aus (docs/plan-esp32.md)
+CONFIG_SPIRAM=n

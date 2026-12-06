@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+    SPDX-License-Identifier: Apache-2.0
+
+    Rahmen für eine Unterseite der Diagnose: Titel, Einordnung, der Inhalt des Abschnitts und ein
+    Weg zurück. Den Inhalt hängt DebugSectionActivity zur Laufzeit ein.
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/section_title"
+            style="@style/SettingsTitle" />
+
+        <TextView
+            android:id="@+id/section_hint"
+            style="@style/SettingsSubtitle" />
+
+        <FrameLayout
+            android:id="@+id/section_content"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <Button
+            android:id="@+id/button_back"
+            style="@style/ToolbarButton"
+            android:layout_marginTop="24dp"
+            android:text="@string/action_back" />
+    </LinearLayout>
+</ScrollView>

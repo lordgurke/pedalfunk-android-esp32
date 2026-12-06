@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+# Beispiel-Szenario mit erfundenen Koordinaten: eine Ampel mit Restzeit auf der Beispielfahrt
+#
+#   docker compose run --rm scenario python tools/scenario/compile_scenario.py \
+#       tools/scenario/examples/ampel.yml build/scenarios/ampel.json
+#
+# Format: siehe docs/simulator.md
+name: Ampel mit Restzeit
+track: beispielfahrt.gpx
+
+traffic_lights:
+  - name: Ampel nach 200 m
+    position: [52.516799, 13.377700]         # Haltlinie
+    cycle: {green: 20, amber: 3, red: 30, red_amber: 1}
+    at_arrival: {state: red, remaining: 8}    # wenn das Rad ankommt: Rot, noch 8 s
+    countdown: exact
+    maneuvers: [left, straight]

@@ -1,0 +1,97 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+# Lokale Anzeige: Chromium im Kiosk-Modus unter cage (Wayland) direkt auf tty1, ohne Desktop.
+# Zeigt die Anzeige von its-rx (http://127.0.0.1:8765/).
+- name: Kiosk-Anzeige einrichten
+  when: its_pi_kiosk_enabled | bool
+  block:
+    - name: Kiosk-Benutzer prüfen
+      ansible.builtin.assert:
+        that:
+          - its_pi_kiosk_user | length > 0
+          - its_pi_kiosk_user != 'root'
+          - its_pi_kiosk_user is match('^[a-z_][a-z0-9_-]{0,31}$')
+        fail_msg: "its_pi_kiosk_user muss ein vorhandener Benutzer außer root sein (der Browser läuft nicht als root)"
+        quiet: true
+
+    - name: Kiosk-Benutzer muss existieren
+      ansible.builtin.getent:
+        database: passwd
+        key: "{{ its_pi_kiosk_user }}"
+
+    - name: Browser und Kiosk-Compositor installieren
+      ansible.builtin.apt:
+        name:
+          - cage
+          - chromium
+          # Deutsche Sprachdateien, ohne sie fällt --lang=de auf en-US zurück
+          - chromium-l10n
+        state: present
+        install_recommends: false
+
+    - name: Kiosk-Benutzer darf Grafik und Eingabegeräte nutzen
+      ansible.builtin.user:
+        name: "{{ its_pi_kiosk_user }}"
+        groups: [video, render, input]
+        append: true
+
+    # Die Anzeige ist rein passiv – ein Touchscreen würde am Lenker nur Fehlbedienung bringen
+    - name: Touch-Eingabe abschalten
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../deploy/examples/90-its-disable-touch.rules.example"
+        dest: /etc/udev/rules.d/90-its-disable-touch.rules
+        owner: root
+        group: root
+        mode: "0644"
+      when: its_pi_kiosk_disable_touch | bool
+      notify: Udev-Regeln neu laden
+
+    - name: Touch-Eingabe wieder zulassen
+      ansible.builtin.file:
+        path: /etc/udev/rules.d/90-its-disable-touch.rules
+        state: absent
+      when: not (its_pi_kiosk_disable_touch | bool)
+      notify: Udev-Regeln neu laden
+
+    # Ein Desktop (samt Einrichtungs-Assistent) würde sich mit dem Kiosk um den Bildschirm streiten.
+    # Auf Pi OS Lite gibt es die Unit nicht – dann ist nichts zu tun.
+    - name: Desktop-Anmeldung abschalten
+      ansible.builtin.systemd_service:
+        name: display-manager.service
+        enabled: false
+        state: stopped
+      register: its_pi_display_manager
+      failed_when:
+        - its_pi_display_manager is failed
+        - "'Could not find the requested service' not in (its_pi_display_manager.msg | default(''))"
+
+    # Die Kiosk-Unit hängt an graphical.target; Pi OS Lite startet sonst nur bis multi-user.target
+    - name: Grafisches Ziel als Standard
+      ansible.builtin.file:
+        src: /lib/systemd/system/graphical.target
+        dest: /etc/systemd/system/default.target
+        state: link
+        force: true
+
+    - name: Kiosk-Anzeige aktivieren und starten
+      ansible.builtin.systemd_service:
+        name: "its-kiosk@{{ its_pi_kiosk_user }}.service"
+        enabled: true
+        state: started
+        daemon_reload: true
+      ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Kiosk-Anzeige abschalten
+  ansible.builtin.systemd_service:
+    name: "its-kiosk@{{ its_pi_kiosk_user }}.service"
+    enabled: false
+    state: stopped
+  when:
+    - not (its_pi_kiosk_enabled | bool)
+    - its_pi_kiosk_user | length > 0
+  register: its_pi_kiosk_stop
+  failed_when:
+    - its_pi_kiosk_stop is failed
+    - "'Could not find the requested service' not in (its_pi_kiosk_stop.msg | default(''))"

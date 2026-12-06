@@ -1,0 +1,32 @@
+# Build-Artefakte
+/build/
+/dist/
+
+# Lokale Konfiguration
+.env
+*.local.conf
+/config/its-rx.conf
+
+# IDEs / Editoren
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+
+# Android
+/android/.gradle/
+/android/app/build/
+# CMake-Bauverzeichnis der nativen Bibliothek (AGP)
+/android/app/.cxx/
+/android/build/
+/android/local.properties
+
+# Ansible (lokale Zieldaten)
+/ansible/inventory.ini
+/ansible/host_vars/*.yml
+!/ansible/host_vars/*.example.yml
+
+# Python
+__pycache__/
+*.pyc

@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+# Lokale Einstellungen für den Host "its-pi" – nach its-pi.yml kopieren (nicht im Git).
+# Hier dürfen Dinge stehen, die niemanden etwas angehen (eigener Node, eigene Position),
+# aber keine Passwörter: die bleiben in build/ auf dem Steuerrechner.
+
+# Eindeutiger Name: danach als pedalfunk-<mac>.local erreichbar und unter demselben Namen per Bluetooth sichtbar
+its_pi_hostname: auto
+
+# Display am Pi: Anzeige von its-rx im Kiosk-Modus
+its_pi_kiosk_enabled: true
+
+# Szenario-Simulator: Szenarien aus build/scenarios am Display auswählbar machen
+# its_pi_simulation_enabled: true
+# Regionskarten nach Bestellung der App selbst vom Kartenserver laden (braucht Netz am Pi, z.B. Ethernet)
+# its_pi_map_download_enabled: true
+# its_pi_scenario_dir: "{{ playbook_dir }}/../build/scenarios"
+
+# Test ohne Funkkarte: echte Frames eines entfernten Empfängers per MQTT (docs/mqtt-bridge.md)
+its_pi_mqtt_bridge_enabled: true
+its_pi_mqtt_bridge_broker: mqtts://broker.example.org:8883
+its_pi_mqtt_bridge_topic: its/<node-id>/packet
+its_pi_mqtt_bridge_username: ""
+
+# Mitschnitt für Testfahrten: Rohrahmen, GNSS-Spur, Signal je Sender (docs/mitschnitt.md)
+# its_pi_record_enabled: true
+
+# Straßenkarte für "an der nächsten Einmündung" (vorher: docker compose run --rm build-map)
+its_pi_map_file: "{{ playbook_dir }}/../dist/nrw.cbrm"
+
+# Feste Position in Empfangsreichweite des Nodes statt GNSS/Smartphone.
+# Für die Ampel-Anzeige: auf einer Zufahrt, heading in Fahrtrichtung.
+its_pi_rx_positioning: static
+its_pi_rx_static_latitude: 52.5163
+its_pi_rx_static_longitude: 13.3777
+its_pi_rx_static_heading: 0

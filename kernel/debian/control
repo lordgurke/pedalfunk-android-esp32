@@ -1,0 +1,13 @@
+Package: linux-image-its-rpi5
+Version: @VERSION@
+Architecture: arm64
+Maintainer: Max <max@maxderdepp.de>
+Installed-Size: @INSTALLED_SIZE@
+Depends: kmod
+Section: kernel
+Priority: optional
+Description: Raspberry Pi 5 kernel @KERNEL_RELEASE@ with ITS-G5 reception support
+ Kernel for Raspberry Pi 5 with ath9k ITS-G5 channels (172-184),
+ ATH_USER_REGD and a locally signed regulatory database. Installed
+ side by side with the stock kernel under /boot/firmware/its/ and only
+ used when os_prefix=its/ is set (see README.its).

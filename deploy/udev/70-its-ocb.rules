@@ -1,0 +1,3 @@
+# ath9k-Karte (ITS-G5-Empfang) bekommt immer den festen Namen its0 –
+# unabhängig davon, ob das eingebaute WLAN des Pi aktiv ist (sonst wlan0 oder wlan1)
+SUBSYSTEM=="net", ACTION=="add", DRIVERS=="ath9k", NAME="its0"

@@ -1,0 +1,18 @@
+# Nach /etc/systemd/system/maps-publisher.service; gestartet vom Timer daneben.
+# Der Pfad muss zum Verzeichnis mit docker-compose.yml und .env passen.
+[Unit]
+Description=Pedalfunk: Regionskarten bauen und mit dem S3-Bucket abgleichen
+# Beschreibung: deploy/maps-publisher/README.md im Fachprojekt
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/docker/container-configs/maps-publisher
+ExecStart=/usr/bin/docker compose run --rm -T maps-publisher
+# Download von 6 GB plus Kartenbau; auf einem kleinen Host deutlich länger als auf dem Entwicklungsrechner
+TimeoutStartSec=3h
+# Der Kartenbau soll den Host nicht ausbremsen
+Nice=10
+IOSchedulingClass=idle

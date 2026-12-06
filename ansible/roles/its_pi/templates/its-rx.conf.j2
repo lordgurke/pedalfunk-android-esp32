@@ -1,0 +1,73 @@
+# {{ ansible_managed }}
+# its-rx – Konfiguration (Referenz: /etc/its-rx/its-rx.conf.example)
+
+[link]
+interface = {{ its_pi_ocb_interface }}
+
+[positioning]
+source = {{ its_pi_rx_positioning }}
+gpsd-host = localhost
+gpsd-port = 2947
+min-speed-for-course = 0.8
+fix-timeout = 2.0
+{% if its_pi_rx_positioning == 'static' %}
+static-latitude = {{ its_pi_rx_static_latitude }}
+static-longitude = {{ its_pi_rx_static_longitude }}
+static-heading = {{ its_pi_rx_static_heading }}
+{% endif %}
+
+[phone]
+max-rate = 20
+max-age = 3.0
+max-accuracy = 50
+fix-timeout = 3.0
+
+{% if its_pi_map_file | length > 0 or its_pi_map_directory | length > 0 or its_pi_map_download_enabled | bool %}
+[map]
+{% if its_pi_map_file | length > 0 %}
+file = /var/lib/its-rx/roads.cbrm
+{% endif %}
+{% if its_pi_map_download_enabled | bool %}
+directory = /var/lib/its-maps
+order-file = /var/lib/its-maps/order/order.json
+{% elif its_pi_map_directory | length > 0 %}
+directory = {{ its_pi_map_directory }}
+{% endif %}
+
+{% endif %}
+{% if its_pi_simulation_enabled | bool %}
+[simulation]
+scenario-directory = /var/lib/its-rx/scenarios
+
+{% endif %}
+[ble]
+enabled = {{ its_pi_ble_enabled | lower }}
+adapter = {{ its_pi_ble_adapter }}
+name = {{ (its_pi_hostname_effective | default('pedalfunk')) if its_pi_ble_name == 'auto' else its_pi_ble_name }}
+pairing-window = {{ its_pi_ble_pairing_window }}
+
+[receiver]
+use-generation-time = {{ (its_pi_gnss_pps_gpio | string | length > 0) | lower }}
+
+[collision]
+horizon = {{ its_pi_rx_collision.horizon }}
+step = 0.1
+danger-distance = {{ its_pi_rx_collision.danger_distance }}
+danger-time = {{ its_pi_rx_collision.danger_time }}
+caution-distance = {{ its_pi_rx_collision.caution_distance }}
+caution-time = {{ its_pi_rx_collision.caution_time }}
+minimum-approach = 0.5
+
+[tracker]
+max-object-age = 2.0
+hold-time = 1.5
+ego-min-speed = 0.8
+object-max-range = 300
+event-max-range = 2000
+
+[ui]
+# Nur lokal (Entwicklung/Diagnose) – die Anzeige läuft in der App
+listen-address = 127.0.0.1
+listen-port = 8765
+document-root = /usr/share/its-rx/public
+publish-interval = 200

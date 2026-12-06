@@ -1,0 +1,36 @@
+[Unit]
+Description=Karten-Lade-Dienst: holt die von der App bestellten Regionskarten vom Kartenserver
+Documentation=file:///usr/share/doc/its-rx/copyright
+# Ohne Netz endet der Lauf mit "fehlt noch"; der Timer versucht es wieder
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PYTHONDONTWRITEBYTECODE=1
+# Optional: ITS_MAPS_URL, ITS_MAPS_MAX_BYTES (siehe /usr/bin/its-map-loader)
+EnvironmentFile=-/etc/its-rx/its-map-loader
+ExecStart=/usr/bin/its-map-loader
+# 1 = etwas fehlt noch (kein Netz, Server nicht erreichbar): kein Fehler des Dienstes
+SuccessExitStatus=1
+TimeoutStartSec=1h
+Nice=10
+
+# Eigener Benutzer: darf ins Netz und ins Kartenverzeichnis, sonst nichts. its-rx liest die Karten nur.
+User=its-maps
+Group=its-maps
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/var/lib/its-maps
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native

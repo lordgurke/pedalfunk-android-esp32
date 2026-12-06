@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+# Startet Chromium im Kiosk-Modus auf die lokale its-rx-Anzeige (läuft unter cage, siehe its-kiosk@.service)
+set -euo pipefail
+
+url="${ITS_KIOSK_URL:-http://127.0.0.1:8765/}"
+
+# Deutsche Oberfläche und Accept-Language – sonst bietet Chromium für die deutsche Seite eine Übersetzung an
+export LANG=de_DE.UTF-8
+export LANGUAGE=de
+
+# Wegwerf-Profil im RAM: keine Sperre aus früheren Läufen oder unter altem Hostnamen,
+# keine Schreibzugriffe auf die SD-Karte (mit --incognito bleibt ohnehin nichts erhalten)
+profile_dir="${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR fehlt}/its-kiosk-chromium"
+rm -rf -- "${profile_dir}"
+mkdir -m 0700 -- "${profile_dir}"
+
+exec chromium \
+    --user-data-dir="${profile_dir}" \
+    --lang=de \
+    --accept-lang=de-DE,de \
+    --kiosk \
+    --incognito \
+    --noerrdialogs \
+    --disable-infobars \
+    --disable-translate \
+    --disable-features=Translate \
+    --no-first-run \
+    --autoplay-policy=no-user-gesture-required \
+    --disable-pinch \
+    --overscroll-history-navigation=0 \
+    --ozone-platform=wayland \
+    "${url}"

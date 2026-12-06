@@ -1,0 +1,20 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+set -e
+
+kernel_release="@KERNEL_RELEASE@"
+
+if [ "$1" = "remove" ]; then
+    if [ "$(uname -r)" = "${kernel_release}" ]; then
+        echo "Kernel ${kernel_release} läuft gerade – erst mit dem Stock-Kernel booten." >&2
+        exit 1
+    fi
+    if grep -Eq '^[[:space:]]*os_prefix=its/' /boot/firmware/config.txt 2>/dev/null; then
+        echo "/boot/firmware/config.txt verweist noch auf os_prefix=its/ – Zeile erst entfernen." >&2
+        exit 1
+    fi
+fi
+
+exit 0

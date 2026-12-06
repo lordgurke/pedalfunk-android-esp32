@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+    SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Überschrift eines Staats in der Liste der Regionen -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/SettingsLabel" />

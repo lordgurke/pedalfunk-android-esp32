@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+    SPDX-License-Identifier: Apache-2.0
+
+    Der Regions-Download steht zuerst: Er ist der gemeinte Weg zu einer Karte. Der Import einer
+    eigenen Datei bleibt möglich, rückt aber unter "Weitere Wege".
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsTitle"
+            android:text="@string/menu_maps" />
+
+        <TextView
+            style="@style/SettingsSubtitle"
+            android:text="@string/maps_subtitle" />
+
+        <TextView
+            style="@style/SectionHeading"
+            android:text="@string/maps_group_regions" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:text="@string/maps_web_hint" />
+
+        <!-- Zuerst die Regionen selbst; was zur Liste gehört, steht darunter -->
+        <LinearLayout
+            android:id="@+id/maps_regions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/maps_index_status"
+            style="@style/SettingsHint"
+            android:paddingTop="12dp" />
+
+        <Button
+            android:id="@+id/maps_refresh"
+            style="@style/ToolbarButton"
+            android:minHeight="48dp"
+            android:text="@string/maps_refresh" />
+
+        <TextView
+            android:id="@+id/maps_attribution"
+            style="@style/SettingsHint" />
+
+        <TextView
+            style="@style/SectionHeading"
+            android:text="@string/maps_group_other" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:text="@string/maps_manual_hint" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <Button
+                android:id="@+id/map_import"
+                style="@style/ToolbarButton"
+                android:text="@string/settings_map_import" />
+
+            <Button
+                android:id="@+id/map_delete"
+                style="@style/ToolbarButton"
+                android:text="@string/settings_map_delete" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/maps_manual_status"
+            style="@style/SettingsHint" />
+
+        <TextView
+            style="@style/SettingsHint"
+            android:text="@string/settings_map_attribution" />
+
+        <Button
+            android:id="@+id/button_back"
+            style="@style/ToolbarButton"
+            android:layout_marginTop="24dp"
+            android:text="@string/action_back" />
+    </LinearLayout>
+</ScrollView>

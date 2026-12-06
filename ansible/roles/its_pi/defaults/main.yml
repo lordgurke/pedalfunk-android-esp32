@@ -1,0 +1,120 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+# --- Allgemein ---
+# WLAN-Regdomain (muss zur Regdb-Regel des ITS-Kernels passen)
+its_pi_country: DE
+# Verzeichnis mit den .deb-Paketen auf dem Steuerrechner
+its_pi_packages_dir: "{{ playbook_dir }}/../dist"
+# Nach Änderungen an config.txt/cmdline.txt/Kernel automatisch neu starten
+its_pi_reboot: false
+
+# Hostname des Pi. "auto" = pedalfunk-<letzte 6 Stellen der Ethernet-MAC>, leer = nicht anfassen.
+# Danach ist der Pi als <name>.local erreichbar.
+its_pi_hostname: ""
+
+# cloud-init nach der Ersteinrichtung abschalten (Pi-OS-Images aus dem Raspberry Pi Imager).
+# Sonst schreibt es bei jedem Start /etc/hosts mit dem Namen aus dem Imager neu.
+its_pi_cloud_init_disabled: true
+
+# Systemjournal über Neustarts behalten (/var/log/journal), z.B. die Logs von its-rx nach einer Testfahrt.
+# false = nur im RAM, nach dem Ausschalten weg. Die Größe begrenzt journald auf its_pi_journal_max_use.
+its_pi_journal_persistent: true
+its_pi_journal_max_use: 200M
+
+# --- Lokale Anzeige (Display am Pi) ---
+# Chromium im Kiosk-Modus mit der Anzeige von its-rx, ohne Desktop
+its_pi_kiosk_enabled: false
+# Benutzer, unter dem der Browser läuft (nicht root). Standard: der Benutzer, mit dem Ansible sich anmeldet.
+its_pi_kiosk_user: "{{ ansible_user | default('') }}"
+# Touchscreen ignorieren (die Anzeige ist rein passiv)
+its_pi_kiosk_disable_touch: true
+
+# --- Szenario-Simulator (docs/simulator.md) ---
+# Szenarien am Display des Pi auswählen und abspielen. Nur ohne Funkkarte (nutzt das Interface der MQTT-Brücke).
+its_pi_simulation_enabled: false
+# Lokales Verzeichnis mit Szenarien (*.yml) und GPX-Dateien, das auf den Pi kopiert wird; leer = nichts kopieren
+its_pi_scenario_dir: ""
+
+# --- Kernel ---
+its_pi_install_kernel: true
+# none: Stock-Kernel | tryboot: ITS-Kernel beim nächsten "reboot '0 tryboot'" einmalig | permanent: immer
+its_pi_kernel_activation: tryboot
+
+# --- Boot-Konfiguration ---
+# Externer PCIe-Anschluss (HAT mit ath9k-Karte)
+its_pi_pcie_enable: true
+# Eingebautes WLAN (brcmfmac) abschalten: spart Strom, kein Funk neben der 5,9-GHz-Antenne.
+# Der Pi ist dann nur noch per Kabel erreichbar!
+its_pi_disable_onboard_wifi: true
+
+# --- GNSS ---
+# /dev/ttyACM0: u-blox direkt per USB, /dev/ttyUSB0: über USB-Seriell-Wandler, /dev/ttyAMA0: UART an GPIO14/15
+its_pi_gnss_device: /dev/ttyACM0
+its_pi_gnss_rate_hz: 5
+# GPIO für den PPS-Ausgang (leer = kein PPS)
+its_pi_gnss_pps_gpio: ""
+
+# --- ITS-G5-Empfang ---
+# Fester Name der ath9k-Karte (udev-Regel aus dem its-rx-Paket)
+its_pi_ocb_interface: its0
+its_pi_ocb_frequency: 5900
+# Empfangsketten als Bitmaske: leer = alle, die die Karte meldet; 1 = nur Kette 0 (Port 1).
+# Mit nur einer Antenne an Port 1 und offenem Port 2 bringt 1 rund 2 dB (docs/rf-test.md). AR92xx: nur 1 oder 3.
+its_pi_ocb_rx_chainmask: ""
+
+# --- its-rx ---
+# auto: GNSS-Empfänger bevorzugt, sonst Smartphone | gpsd | phone | static (nur zum Testen)
+its_pi_rx_positioning: auto
+# Nur für static: feste Position und Blickrichtung (Grad ab Nord)
+its_pi_rx_static_latitude: ""
+its_pi_rx_static_longitude: ""
+its_pi_rx_static_heading: 0
+its_pi_rx_collision:
+  horizon: 6.0
+  danger_distance: 3.0
+  danger_time: 3.0
+  caution_distance: 6.0
+  caution_time: 6.0
+
+# --- Bluetooth LE zur App ---
+its_pi_ble_enabled: true
+# Muss identisch mit dem PSK im App-Build sein (tools/ble-psk/generate-psk.sh)
+its_pi_ble_psk_file: "{{ playbook_dir }}/../build/ble/psk.hex"
+its_pi_ble_adapter: hci0
+# Name, unter dem der Pi per Bluetooth LE sichtbar ist (Kopplungsdialog am Smartphone). "auto" = wie der Hostname,
+# wenn das Playbook ihn setzt (its_pi_hostname), sonst "pedalfunk". Höchstens 26 Zeichen.
+its_pi_ble_name: auto
+its_pi_ble_pairing_window: 120
+
+# --- MQTT-Brücke (Test ohne Funkkarte, siehe docs/mqtt-bridge.md) ---
+# Speist echte Frames eines entfernten Empfängers ein. Mit gesteckter ath9k-Karte abschalten!
+its_pi_mqtt_bridge_enabled: false
+# mqtt://host[:port] oder mqtts://host[:port]
+its_pi_mqtt_bridge_broker: ""
+# z.B. its/<node-id>/packet
+its_pi_mqtt_bridge_topic: ""
+its_pi_mqtt_bridge_username: ""
+# Nur mit Benutzername nötig; bleibt auf dem Steuerrechner außerhalb des Git
+its_pi_mqtt_bridge_password_file: "{{ playbook_dir }}/../build/mqtt/password"
+
+# --- Mitschnitt (Testfahrten auswerten, siehe docs/mitschnitt.md) ---
+# Schneidet mit, was its0 empfängt, dazu GNSS-Spur und Signalstärke je Sender. Reiner Empfang.
+# Die Sitzungen liegen unter /var/lib/its-record (nur root) und enthalten den gefahrenen Weg.
+its_pi_record_enabled: false
+# Sitzungen, die älter sind, löscht der Dienst bei seinem Start. 0 = nie löschen
+its_pi_record_keep_days: 30
+# Ringpuffer je Sitzung: so viele Dateien zu je so vielen MB, danach wird die älteste überschrieben
+its_pi_record_file_mb: 100
+its_pi_record_file_count: 10
+
+# --- Straßenkarte (für "an der nächsten Einmündung" in den Warnungen, siehe docs/karte.md) ---
+# Pfad der .cbrm-Datei auf dem Steuerrechner, z.B. "{{ playbook_dir }}/../dist/nrw.cbrm". Leer = keine Karte.
+its_pi_map_file: ""
+# Verzeichnis auf dem Pi mit einer Karte je Region (*.cbrm), z.B. "/var/lib/its-rx/maps". its-rx liest es im Betrieb
+# neu ein. Das Playbook legt weder das Verzeichnis an noch Karten hinein. Leer = nicht benutzt.
+its_pi_map_directory: ""
+# Karten-Verteilung: Die App bestellt Regionskarten, der Pi holt sie selbst vom Kartenserver, sobald er Netz hat
+# (docs/karten-verteilung.md). Setzt das Kartenverzeichnis auf /var/lib/its-maps; its_pi_map_directory gilt dann nicht.
+its_pi_map_download_enabled: false

@@ -1,0 +1,118 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+# Reihenfolge zählt: Pakete vor den Dienst-Neustarts.
+# Im Check-Modus vor der Erstinstallation fehlen die Units – dort Fehler tolerieren.
+# Nur wenn apt nichts getan hat (gleiche Version schon installiert) – nicht bei Erstinstallation.
+# Wiederholen, falls gerade ein anderer apt-Lauf (apt-daily) den dpkg-Lock hält.
+- name: Kernel-Paket neu einspielen
+  ansible.builtin.command: dpkg -i /var/cache/its-pi/linux-image-its-rpi5.deb
+  changed_when: true
+  register: its_pi_kernel_reinstall
+  until: its_pi_kernel_reinstall is succeeded
+  retries: 12
+  delay: 10
+  when: not (its_pi_kernel_install.changed | default(false))
+
+- name: Systemd neu laden
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Dienst gpsd neu starten
+  ansible.builtin.systemd_service:
+    name: gpsd.service
+    state: restarted
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Chrony neu starten
+  ansible.builtin.systemd_service:
+    name: chrony.service
+    state: restarted
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# Mit Storage=persistent legt journald /var/log/journal beim Start selbst an
+- name: Journal neu starten
+  ansible.builtin.systemd_service:
+    name: systemd-journald.service
+    state: restarted
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# Bisher nur im RAM gehaltene Einträge des laufenden Starts nach /var/log/journal übernehmen
+- name: Journal auf die Karte schreiben
+  ansible.builtin.command: journalctl --flush
+  changed_when: true
+  when: its_pi_journal_persistent | bool
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# Ohne eingesteckten Empfänger schlägt der Start fehl (Gerät fehlt) – das ist kein Fehler:
+# der Dienst läuft von selbst, sobald der Empfänger auftaucht.
+- name: GNSS-Rate setzen
+  ansible.builtin.systemd_service:
+    name: its-gnss-rate.service
+    state: restarted
+  register: its_pi_gnss_rate_restart
+  failed_when: false
+  changed_when: its_pi_gnss_rate_restart is not failed
+
+- name: Bluetooth neu starten
+  ansible.builtin.systemd_service:
+    name: bluetooth.service
+    state: restarted
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# Neue Einstellungen (Frequenz, Empfangsketten) greifen nur beim Einrichten von its0. Ohne Funkkarte (MQTT-Brücke)
+# überspringt systemd den Dienst wegen ConditionPathExists. its-record hängt per Requires= mit dran.
+- name: OCB-Interface neu einrichten
+  ansible.builtin.systemd_service:
+    name: its-ocb.service
+    state: restarted
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Dienst its-rx neu starten
+  ansible.builtin.systemd_service:
+    name: its-rx.service
+    state: restarted
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: MQTT-Brücke neu starten
+  ansible.builtin.systemd_service:
+    name: its-mqtt-bridge.service
+    state: restarted
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: MQTT-Brücke stoppen
+  ansible.builtin.systemd_service:
+    name: its-mqtt-bridge.service
+    enabled: false
+    state: stopped
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# Beim Neustart beginnt eine neue Sitzung; ohne eingerichtetes its0 startet er nicht (siehe record.yml)
+- name: Mitschnitt neu starten
+  ansible.builtin.systemd_service:
+    name: its-record.service
+    state: restarted
+    daemon_reload: true
+  failed_when: false
+
+- name: Mitschnitt stoppen
+  ansible.builtin.systemd_service:
+    name: its-record.service
+    enabled: false
+    state: stopped
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Udev-Regeln neu laden
+  ansible.builtin.shell: udevadm control --reload && udevadm trigger --subsystem-match=input
+  changed_when: true
+
+# Die Anzeige kommt aus dem its-rx-Paket – der Browser lädt eine neue Fassung erst nach einem Neustart
+- name: Kiosk-Anzeige neu starten
+  ansible.builtin.systemd_service:
+    name: "its-kiosk@{{ its_pi_kiosk_user }}.service"
+    state: restarted
+  when: its_pi_kiosk_enabled | bool
+  ignore_errors: "{{ ansible_check_mode }}"

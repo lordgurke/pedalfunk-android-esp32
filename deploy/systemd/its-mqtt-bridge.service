@@ -1,0 +1,41 @@
+[Unit]
+Description=MQTT-Brücke: ITS-G5-Frames eines entfernten Empfängers für its-rx (Test ohne Funkkarte)
+Documentation=file:///usr/share/its-rx/examples/its-mqtt-bridge.example
+After=network-online.target
+Wants=network-online.target
+# Nur mit Konfiguration – der Dienst ist ein Testwerkzeug und standardmäßig aus
+ConditionPathExists=/etc/default/its-mqtt-bridge
+
+[Service]
+Environment=ITS_INTERFACE=its0 ITS_MQTT_INTERFACE=its0-feed
+EnvironmentFile=/etc/default/its-mqtt-bridge
+# MQTT-Passwort aus /etc/credstore/its-mqtt-password (root, 0600), falls vorhanden
+ImportCredential=its-mqtt-password
+Environment=ITS_MQTT_PASSWORD_FILE=%d/its-mqtt-password
+# "+": veth-Paar als root anlegen/entfernen, die Brücke selbst läuft ohne Rechte
+ExecStartPre=+/usr/bin/its-mqtt-feed-setup up
+ExecStart=/usr/bin/its-mqtt-bridge
+ExecStopPost=+/usr/bin/its-mqtt-feed-setup down
+Restart=on-failure
+RestartSec=5
+
+# Nur Raw-Socket zum Einspeisen, sonst keinerlei Rechte
+DynamicUser=yes
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_PACKET AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,33 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+# Beispiel-Szenario mit erfundenen Koordinaten (ohne Straßenkarte lauffähig)
+#
+#   docker compose run --rm scenario python tools/scenario/compile_scenario.py \
+#       tools/scenario/examples/querverkehr.yml build/scenarios/querverkehr.json
+#
+# Format: siehe docs/simulator.md
+name: Querverkehr von links und rechts
+track: beispielfahrt.gpx
+
+vehicles:
+  # Kommt von links und fährt durch: wäre gleichzeitig mit dem Rad an der Kreuzungsstelle
+  - name: Auto von links
+    type: car
+    route:
+      - [52.516349, 13.375927]
+      - [52.516349, 13.378882]
+    speed: 40
+    follow_roads: false
+    trigger: {meet: 0}
+
+  # Kommt 20 s später von rechts, wäre 3 s vor dem Rad da und lässt es durch
+  - name: Lkw von rechts, wartet
+    type: truck
+    route:
+      - [52.517248, 13.379473]
+      - [52.517248, 13.376518]
+    speed: 30
+    follow_roads: false
+    trigger: {meet: -3}
+    yield_to_ego: true

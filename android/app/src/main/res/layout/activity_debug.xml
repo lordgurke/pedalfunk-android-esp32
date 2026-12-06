@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+    SPDX-License-Identifier: Apache-2.0
+
+    Übersicht der Diagnoseseite. Jeder Eintrag führt auf eine Unterseite, die für sich kurz bleibt –
+    vorher standen alle Abschnitte untereinander in einem einzigen Bildlauf.
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            style="@style/SettingsTitle"
+            android:text="@string/menu_diagnosis" />
+
+        <TextView
+            style="@style/SettingsSubtitle"
+            android:text="@string/debug_overview_hint" />
+
+        <LinearLayout
+            android:id="@+id/debug_entry_position"
+            style="@style/OverviewEntry">
+
+            <TextView
+                style="@style/OverviewEntryTitle"
+                android:text="@string/debug_section_position" />
+
+            <TextView
+                style="@style/OverviewEntryHint"
+                android:text="@string/debug_section_position_hint" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/debug_entry_alerts"
+            style="@style/OverviewEntry">
+
+            <TextView
+                style="@style/OverviewEntryTitle"
+                android:text="@string/debug_section_alerts" />
+
+            <TextView
+                style="@style/OverviewEntryHint"
+                android:text="@string/debug_section_alerts_hint" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/debug_entry_firmware"
+            style="@style/OverviewEntry">
+
+            <TextView
+                style="@style/OverviewEntryTitle"
+                android:text="@string/debug_section_firmware" />
+
+            <TextView
+                style="@style/OverviewEntryHint"
+                android:text="@string/debug_section_firmware_hint" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/debug_entry_transmit"
+            style="@style/OverviewEntry">
+
+            <TextView
+                style="@style/OverviewEntryTitle"
+                android:text="@string/debug_section_transmit" />
+
+            <TextView
+                style="@style/OverviewEntryHint"
+                android:text="@string/debug_section_transmit_hint" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/debug_entry_diagnostics"
+            style="@style/OverviewEntry">
+
+            <TextView
+                style="@style/OverviewEntryTitle"
+                android:text="@string/debug_section_diagnostics" />
+
+            <TextView
+                style="@style/OverviewEntryHint"
+                android:text="@string/debug_section_diagnostics_hint" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/debug_entry_capture"
+            style="@style/OverviewEntry">
+
+            <TextView
+                style="@style/OverviewEntryTitle"
+                android:text="@string/debug_section_capture" />
+
+            <TextView
+                style="@style/OverviewEntryHint"
+                android:text="@string/debug_section_capture_hint" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/debug_entry_selftest"
+            style="@style/OverviewEntry">
+
+            <TextView
+                style="@style/OverviewEntryTitle"
+                android:text="@string/debug_section_selftest" />
+
+            <TextView
+                style="@style/OverviewEntryHint"
+                android:text="@string/debug_section_selftest_hint" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/button_back"
+            style="@style/ToolbarButton"
+            android:layout_marginTop="24dp"
+            android:text="@string/action_back" />
+    </LinearLayout>
+</ScrollView>

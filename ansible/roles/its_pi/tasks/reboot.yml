@@ -1,0 +1,35 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+- name: Offene Dienst-Neustarts ausführen
+  ansible.builtin.meta: flush_handlers
+
+- name: Neustart
+  when: its_pi_reboot_required | default(false)
+  block:
+    - name: Hinweis ohne automatischen Neustart
+      ansible.builtin.debug:
+        msg: >-
+          Neustart nötig ({{ 'einmalig mit ITS-Kernel: sudo reboot "0 tryboot"' if its_pi_kernel_activation == 'tryboot' else 'sudo reboot' }}).
+          Automatisch mit its_pi_reboot=true.
+      when: not its_pi_reboot
+
+    - name: Neu starten
+      ansible.builtin.reboot:
+        reboot_command: "{{ \"/usr/sbin/reboot '0 tryboot'\" if its_pi_kernel_activation == 'tryboot' else '/usr/sbin/reboot' }}"
+        reboot_timeout: 600
+      when: its_pi_reboot
+
+- name: Laufenden Kernel ermitteln
+  ansible.builtin.command: uname -r
+  register: its_pi_uname
+  changed_when: false
+  check_mode: false
+
+- name: Zustand melden
+  ansible.builtin.debug:
+    msg: >-
+      Kernel {{ its_pi_uname.stdout }}
+      ({{ 'ITS-Kernel' if its_pi_uname.stdout.endswith('-its+') else 'Stock-Kernel' }}),
+      Aktivierung: {{ its_pi_kernel_activation }}

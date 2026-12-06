@@ -1,0 +1,42 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+- name: ITS-Kernel dauerhaft aktivieren bzw. deaktivieren
+  ansible.builtin.blockinfile:
+    path: /boot/firmware/config.txt
+    marker: "# {mark} its-pi kernel (Ansible)"
+    block: |
+      [all]
+      os_prefix=its/
+    state: "{{ 'present' if its_pi_kernel_activation == 'permanent' else 'absent' }}"
+  register: its_pi_kernel_permanent
+
+- name: Datei tryboot.txt für einmaligen Testlauf
+  when: its_pi_kernel_activation == 'tryboot'
+  block:
+    - name: Datei config.txt lesen
+      ansible.builtin.slurp:
+        src: /boot/firmware/config.txt
+      register: its_pi_config_raw
+
+    # /boot/firmware ist FAT: kein owner/mode
+    - name: Datei tryboot.txt = config.txt + os_prefix
+      ansible.builtin.copy:  # noqa: risky-file-permissions
+        dest: /boot/firmware/tryboot.txt
+        content: |
+          {{ its_pi_config_raw.content | b64decode | trim }}
+
+          # its-pi tryboot (Ansible) – nur für "reboot '0 tryboot'"
+          [all]
+          os_prefix=its/
+
+- name: Veraltete tryboot.txt entfernen
+  ansible.builtin.file:
+    path: /boot/firmware/tryboot.txt
+    state: absent
+  when: its_pi_kernel_activation != 'tryboot'
+
+- name: Neustart vormerken bei geänderter Kernel-Aktivierung
+  ansible.builtin.set_fact:
+    its_pi_reboot_required: "{{ its_pi_reboot_required or its_pi_kernel_permanent.changed }}"

@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+"""
+Szenario-Dienst auf dem Pi: nimmt Aufträge von its-rx entgegen und bereitet ein Szenario zum Abspielen vor.
+
+    its-scenario control    Auftrag aus /run/its-scenario/request ausführen (als root, von its-scenario.path angestoßen)
+    its-scenario compile    gewähltes Szenario in die Zeitleiste übersetzen (vor dem Start von its-sim)
+    its-scenario finished   nach dem Ende aufräumen und den Testbetrieb wieder aufnehmen (als root)
+
+its-rx darf selbst nichts starten. Es schreibt nur "start <id>" oder "stop" in die Auftragsdatei; die id wird
+hier noch einmal geprüft, bevor sie in einen Dateinamen eingeht.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+
+CONTROL_DIRECTORY = "/run/its-scenario"
+SCENARIO_DIRECTORY = os.environ.get("ITS_SCENARIO_DIR", "/var/lib/its-rx/scenarios")
+MAP_FILE = os.environ.get("ITS_SCENARIO_MAP", "/var/lib/its-rx/roads.cbrm")
+MODULE_DIRECTORY = "/usr/share/its-rx/scenario"
+VALID_ID = re.compile(r"[A-Za-z0-9_-]{1,40}")
+MAX_REQUEST_BYTES = 128
+
+
+def control_path(name):
+    return os.path.join(CONTROL_DIRECTORY, name)
+
+
+def write_status(state, scenario_id="", name="", message=""):
+    """Zustand für its-rx; ersetzt die Datei in einem Schritt, damit nie eine halbe gelesen wird"""
+    temporary = control_path("status.json.part")
+    with open(temporary, "w", encoding="utf-8") as output:
+        json.dump({"state": state, "id": scenario_id, "name": name, "message": message[:200]}, output)
+    os.chmod(temporary, 0o644)
+    os.replace(temporary, control_path("status.json"))
+
+
+def read_status():
+    try:
+        with open(control_path("status.json"), encoding="utf-8") as source:
+            status = json.load(source)
+        return status if isinstance(status, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def scenario_file(scenario_id):
+    return os.path.join(SCENARIO_DIRECTORY, scenario_id + ".yml")
+
+
+def control():
+    try:
+        with open(control_path("request"), "rb") as source:
+            request = source.read(MAX_REQUEST_BYTES + 1)
+    except OSError:
+        return 0
+    if len(request) > MAX_REQUEST_BYTES:
+        print("Auftrag zu lang", file=sys.stderr)
+        return 1
+    words = request.decode("ascii", "replace").split()
+
+    if words == ["stop"]:
+        subprocess.run(["systemctl", "stop", "--no-block", "its-scenario.service"], check=False)
+        # Auch eine stehengebliebene Fehlermeldung ist damit quittiert
+        write_status("idle")
+        return 0
+    if len(words) == 2 and words[0] == "start" and VALID_ID.fullmatch(words[1]) and os.path.isfile(scenario_file(words[1])):
+        with open(control_path("selected"), "w", encoding="ascii") as output:
+            output.write(words[1] + "\n")
+        os.chmod(control_path("selected"), 0o644)
+        write_status("starting", words[1], words[1])
+        subprocess.run(["systemctl", "restart", "--no-block", "its-scenario.service"], check=False)
+        return 0
+    print("Unbekannter Auftrag", file=sys.stderr)
+    return 1
+
+
+def compile_selected():
+    sys.path.insert(0, MODULE_DIRECTORY)
+    import gpx
+    import scenario
+
+    try:
+        with open(control_path("selected"), encoding="ascii") as source:
+            scenario_id = source.read(64).strip()
+    except OSError:
+        print("Kein Szenario gewählt", file=sys.stderr)
+        return 1
+    if not VALID_ID.fullmatch(scenario_id):
+        print("Ungültige Szenario-Kennung", file=sys.stderr)
+        return 1
+
+    try:
+        timeline, reports, light_reports = scenario.compile_scenario(
+            scenario_file(scenario_id), MAP_FILE if os.path.isfile(MAP_FILE) else None)
+    except (scenario.ScenarioError, gpx.GpxError) as error:
+        write_status("error", scenario_id, scenario_id, str(error))
+        print(f"Fehler: {error}", file=sys.stderr)
+        return 1
+    except OSError as error:
+        write_status("error", scenario_id, scenario_id, f"{error.strerror}: {os.path.basename(error.filename or '')}")
+        print(f"Fehler: {error}", file=sys.stderr)
+        return 1
+
+    temporary = control_path("timeline.json.part")
+    with open(temporary, "w", encoding="utf-8") as output:
+        json.dump(timeline, output, separators=(",", ":"))
+    os.replace(temporary, control_path("timeline.json"))
+    write_status("running", scenario_id, timeline["name"])
+    print(f"{timeline['name']}: {timeline['duration']:.0f} s, {len(reports)} Fahrzeug(e), {len(light_reports)} Ampel(n)")
+    return 0
+
+
+def finished():
+    # Eine Fehlermeldung bleibt stehen, bis das nächste Szenario gestartet oder "stop" gedrückt wird
+    if read_status().get("state") != "error":
+        write_status("idle")
+    # Zurück zum Testbetrieb mit echten Frames, falls der eingerichtet ist
+    enabled = subprocess.run(["systemctl", "is-enabled", "--quiet", "its-mqtt-bridge.service"], check=False).returncode == 0
+    if enabled:
+        subprocess.run(["systemctl", "start", "--no-block", "its-mqtt-bridge.service"], check=False)
+    return 0
+
+
+def main(arguments):
+    commands = {"control": control, "compile": compile_selected, "finished": finished}
+    if len(arguments) != 1 or arguments[0] not in commands:
+        print(__doc__.strip(), file=sys.stderr)
+        return 2
+    return commands[arguments[0]]()
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

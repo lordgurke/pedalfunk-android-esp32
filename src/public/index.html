@@ -1,0 +1,264 @@
+<!doctype html>
+<!--
+    SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+    SPDX-License-Identifier: Apache-2.0
+-->
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+    <title>C-ITS Radwarner</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body data-level="unknown">
+    <main class="layout">
+        <!-- Läuft ein Szenario des Simulators, sind Position und Fahrzeuge nicht echt: unübersehbar kennzeichnen -->
+        <p id="simulation-banner" class="simulation-banner" role="status" hidden>Simulation</p>
+        <section class="scene-area" aria-labelledby="scene-title">
+            <h1 id="scene-title" class="visually-hidden">Lagebild</h1>
+            <!-- Textfassung der Warnung für Screenreader; optisch arbeitet die Anzeige nur mit Symbolen -->
+            <p id="warning-text" class="visually-hidden" role="status" aria-live="assertive">Verbinde…</p>
+
+            <!--
+                Steht der Empfang still: Warndreieck mit dem Grund darunter, über der Karte. Liegt
+                bewusst außerhalb des Lagebild-SVG – dessen Koordinatensystem steht erst, wenn eine
+                Position bekannt ist, und ohne Position soll gerade dieser Hinweis erscheinen.
+            -->
+            <div id="blocked-overlay" class="blocked" hidden>
+                <svg class="blocked__sign" viewBox="0 0 64 64" aria-hidden="true">
+                    <path class="blocked__triangle" d="M32 6 L60 54 H4 Z"/>
+                    <path class="blocked__mark" d="M32 24 V38"/>
+                    <circle class="blocked__dot" cx="32" cy="46" r="2.8"/>
+                </svg>
+                <p id="blocked-reason" class="blocked__reason"></p>
+            </div>
+
+            <svg id="scene" class="scene" aria-hidden="true">
+                <defs>
+                    <!-- Alle Icons: 64x64, reine Strichzeichnungen (Füllung erfolgt über die Plakette) -->
+                    <symbol id="icon-car" viewBox="0 0 64 64">
+                        <path d="M6 40 V31 Q6 27 11 26 L19 17 Q21 15 25 15 H41 Q44 15 46 18 L53 26 Q58 27 58 31 V40 M42 40 H22 M10 40 H6 M58 40 H54 M17 26 H53 M32 15 V26"/>
+                        <circle cx="16" cy="41" r="6"/>
+                        <circle cx="48" cy="41" r="6"/>
+                    </symbol>
+                    <symbol id="icon-emergency" viewBox="0 0 64 64">
+                        <path d="M6 44 V35 Q6 31 11 30 L19 21 Q21 19 25 19 H41 Q44 19 46 22 L53 30 Q58 31 58 35 V44 M42 44 H22 M10 44 H6 M58 44 H54 M32 19 V30"/>
+                        <circle cx="16" cy="45" r="6"/>
+                        <circle cx="48" cy="45" r="6"/>
+                        <path d="M26 19 V12 H38 V19 M22 9 L18 5 M42 9 L46 5 M32 7 V2"/>
+                    </symbol>
+                    <symbol id="icon-truck" viewBox="0 0 64 64">
+                        <path d="M4 14 H40 V38 H4 Z M42 38 V22 H51 L58 30 V38 Z"/>
+                        <circle cx="12" cy="43" r="5"/>
+                        <circle cx="30" cy="43" r="5"/>
+                        <circle cx="50" cy="43" r="5"/>
+                    </symbol>
+                    <symbol id="icon-bus" viewBox="0 0 64 64">
+                        <path d="M5 14 H55 Q59 14 59 18 V38 H5 Z M5 25 H59 M50 25 V38"/>
+                        <circle cx="16" cy="42" r="5"/>
+                        <circle cx="47" cy="42" r="5"/>
+                    </symbol>
+                    <symbol id="icon-tram" viewBox="0 0 64 64">
+                        <path d="M4 20 H60 V42 H4 Z M4 29 H60 M26 20 L32 11 L38 20 M22 9 H42"/>
+                        <circle cx="14" cy="46" r="3"/>
+                        <circle cx="50" cy="46" r="3"/>
+                    </symbol>
+                    <symbol id="icon-motorcycle" viewBox="0 0 64 64">
+                        <circle cx="14" cy="42" r="8"/>
+                        <circle cx="50" cy="42" r="8"/>
+                        <path d="M14 42 L26 28 H38 L50 42 M38 28 L42 18 H48 M22 24 H34"/>
+                    </symbol>
+                    <symbol id="icon-bicycle" viewBox="0 0 64 64">
+                        <circle cx="15" cy="42" r="9"/>
+                        <circle cx="49" cy="42" r="9"/>
+                        <path d="M15 42 L26 26 H42 L49 42 M26 26 L33 42 L42 26 M22 20 H30 M40 18 L42 26"/>
+                    </symbol>
+                    <symbol id="icon-pedestrian" viewBox="0 0 64 64">
+                        <circle cx="32" cy="11" r="5"/>
+                        <path d="M32 18 V36 M32 24 L22 31 M32 24 L42 31 M32 36 L24 54 M32 36 L40 54"/>
+                    </symbol>
+                    <symbol id="icon-generic" viewBox="0 0 64 64">
+                        <path d="M10 14 H54 V48 H10 Z M26 26 Q26 20 32 20 Q38 20 38 26 Q38 31 32 33 V37 M32 42 V43"/>
+                    </symbol>
+                    <!-- Stau, angelehnt an Zeichen 124 StVO. Fertig eingefärbt, anders als die Strichzeichnungen oben. -->
+                    <symbol id="icon-jam" viewBox="0 0 64 64">
+                        <path class="jam-sign__triangle" d="M32 7 L59 54 H5 Z"/>
+                        <path class="jam-sign__cars" d="M23 42 L26 37 H38 L41 42 V48 H23 Z M26.5 31.5 L28.5 28 H35.5 L37.5 31.5 V35 H26.5 Z M29 23.5 L30.5 21 H33.5 L35 23.5 V26 H29 Z"/>
+                    </symbol>
+                    <symbol id="icon-hazard" viewBox="0 0 64 64">
+                        <path d="M32 6 L59 54 H5 Z M32 22 V38 M32 45 V46"/>
+                    </symbol>
+                </defs>
+
+                <!-- Offline-Straßenkarte (nur in der App mit importierter Karte), liegt unter allem anderen -->
+                <g id="map" class="map"></g>
+                <text id="map-attribution" class="map__attribution" hidden>© OpenStreetMap</text>
+                <!-- Hilfslinien alle 20 m, nur in der Schrägansicht -->
+                <g id="grid" class="grid"></g>
+                <!-- Ampeln aller Zufahrten und Furten der nächsten Kreuzung (einschaltbar), über der Karte -->
+                <g id="junction" class="junction"></g>
+                <!-- Fahrzeuge als Quader, nur in der Schrägansicht; von hinten nach vorn gezeichnet -->
+                <g id="cuboids"></g>
+                <!-- Scheibe unter dem warnenden Fahrzeug: zieht den Blick, liegt aber unter allen Symbolen -->
+                <g id="focus"></g>
+                <g id="edge-bars"></g>
+                <!-- Eigene Position von oben, Fahrtrichtung = oben. Welches Symbol sichtbar ist, bestimmt data-role. -->
+                <g id="ego" class="scene__ego" data-role="cyclist">
+                    <!-- Kurven-Pfeil: its-rx rechnet die eigene Bahn gerade als Bogen nach links bzw. rechts -->
+                    <path class="scene__ego-turn scene__ego-turn--left" d="M-24 -9 L-40 0 L-24 9 Z"/>
+                    <path class="scene__ego-turn scene__ego-turn--right" d="M24 -9 L40 0 L24 9 Z"/>
+                    <!-- Fahrrad: Helm mit Schirm vorn -->
+                    <g class="scene__ego-symbol" data-role="cyclist">
+                        <path class="scene__ego-visor" d="M-12 -16 Q0 -50 12 -16 Z"/>
+                        <path class="scene__ego-shell" d="M0 -26 C11 -26 17 -15 17 0 C17 15 11 24 0 24 C-11 24 -17 15 -17 0 C-17 -15 -11 -26 0 -26 Z"/>
+                        <path class="scene__ego-vent" d="M0 -18 V10 M-8 -13 Q-10 0 -7 12 M8 -13 Q10 0 7 12"/>
+                    </g>
+                    <!-- Auto: Karosserie mit Front- und Heckscheibe, Außenspiegel vorn -->
+                    <g class="scene__ego-symbol" data-role="car">
+                        <path class="scene__ego-shell" d="M-9 -30 H9 Q15 -30 15 -22 V24 Q15 30 9 30 H-9 Q-15 30 -15 24 V-22 Q-15 -30 -9 -30 Z M-15 -12 H-19 V-8 H-15 M15 -12 H19 V-8 H15"/>
+                        <path class="scene__ego-glass" d="M-11 -14 Q0 -19 11 -14 L9 -4 H-9 Z M-9 14 H9 L11 21 Q0 25 -11 21 Z"/>
+                    </g>
+                    <!-- Fußgänger: Basecap von oben, der Schirm zeigt nach vorn -->
+                    <g class="scene__ego-symbol" data-role="pedestrian">
+                        <path class="scene__ego-visor" d="M-13 -6 C-15 -24 -8 -31 0 -31 C8 -31 15 -24 13 -6 Z"/>
+                        <circle class="scene__ego-shell" cx="0" cy="4" r="16"/>
+                        <path class="scene__ego-seam" d="M0 4 V-11 M0 4 V19 M0 4 L-13 -4 M0 4 L13 -4 M0 4 L-13 12 M0 4 L13 12"/>
+                        <circle class="scene__ego-button" cx="0" cy="4" r="2.5"/>
+                    </g>
+                </g>
+                <text id="north-marker" class="scene__north" text-anchor="middle" hidden>N</text>
+                <!-- Vorhergesagte Wege der warnenden Fahrzeuge, nur im Declutter-Mode; über dem eigenen Symbol -->
+                <g id="paths"></g>
+                <g id="objects"></g>
+                <text id="countdown" class="scene__countdown" text-anchor="middle" hidden></text>
+            </svg>
+            <!-- Umschalter Draufsicht/Schrägansicht, über dem Lagebild -->
+            <button id="view-toggle" class="view-toggle" type="button" aria-pressed="false" aria-label="Schrägansicht">3D</button>
+        </section>
+
+        <section class="infobar" aria-label="Hinweise">
+            <!-- Ampel der eigenen Zufahrt: je Fahrtrichtung ein Signalgeber mit Pfeil -->
+            <span id="info-light" class="infobar__item infobar__item--light" hidden>
+                <span id="info-light-signals" class="light-group" aria-hidden="true"></span>
+                <span id="info-light-distance" aria-hidden="true"></span>
+                <span id="info-light-description" class="visually-hidden"></span>
+            </span>
+            <span id="info-emergency" class="infobar__item infobar__item--emergency" hidden>
+                <svg class="infobar__icon" aria-hidden="true"><use href="#icon-emergency"/></svg>
+                <span id="info-emergency-text"></span>
+            </span>
+            <span id="info-hazard" class="infobar__item" hidden>
+                <svg class="infobar__icon" aria-hidden="true"><use href="#icon-hazard"/></svg>
+                <span id="info-hazard-text"></span>
+            </span>
+            <!-- Von its-rx (Karte auf dem Pi): Man fährt auf einem baulich getrennten Radweg -->
+            <span id="info-cycle-track" class="infobar__road" hidden>
+                <svg class="road-sign" viewBox="0 0 48 48" aria-hidden="true">
+                    <circle class="road-sign__cycle-track" cx="24" cy="24" r="22"/>
+                    <g class="road-sign__bicycle">
+                        <circle cx="14.5" cy="29" r="6"/>
+                        <circle cx="33.5" cy="29" r="6"/>
+                        <path d="M14.5 29l6-11h9l4 11M20.5 18l6.5 11h-12.5M29.5 18l-2.5-4h-3.5M18 15.5h5"/>
+                    </g>
+                </svg>
+                <span class="visually-hidden">Radweg</span>
+            </span>
+            <!-- Aus der Offline-Karte: Tempolimit der Straße, ggf. "Einfahrt verboten" (Einbahnstraße, falsche Richtung) -->
+            <span id="info-road" class="infobar__road" hidden>
+                <svg id="info-wrong-way" class="road-sign" viewBox="0 0 48 48" aria-hidden="true" hidden>
+                    <circle class="road-sign__no-entry" cx="24" cy="24" r="22"/>
+                    <rect class="road-sign__bar" x="9" y="19" width="30" height="10" rx="1.5"/>
+                </svg>
+                <svg id="info-speed" class="road-sign" viewBox="0 0 48 48" aria-hidden="true" data-kind="unknown">
+                    <circle class="road-sign__ring" cx="24" cy="24" r="20"/>
+                    <text id="info-speed-text" class="road-sign__text" x="24" y="24" text-anchor="middle" dominant-baseline="central">?</text>
+                </svg>
+                <span id="info-road-description" class="visually-hidden"></span>
+            </span>
+            <!-- Eigene Geschwindigkeit, ganz rechts neben dem Tempolimit -->
+            <span id="info-ego-speed" class="infobar__speed" hidden>
+                <span id="info-ego-speed-value" class="infobar__speed-value">0</span>
+                <span class="infobar__speed-unit">km/h</span>
+            </span>
+        </section>
+
+        <section class="lists" aria-label="Details">
+            <div class="list">
+                <h2>Meldungen</h2>
+                <ul id="event-list" class="list__items"></ul>
+            </div>
+            <div class="list">
+                <h2>Verkehr</h2>
+                <ul id="object-list" class="list__items"></ul>
+            </div>
+        </section>
+
+        <footer class="status">
+            <span id="status-connection" class="status__item status__item--redundant" data-state="offline">offline</span>
+            <span id="status-gnss" class="status__item status__item--redundant" data-state="offline">GNSS</span>
+            <!-- Kontrolle des erkannten Kurses: Nadel zeigt nach Norden (Lagebild: Fahrtrichtung oben), daneben der Kurs -->
+            <span id="status-heading" class="status__item status__item--redundant status__heading" hidden>
+                <svg class="status__compass" viewBox="-16 -16 32 32" aria-hidden="true">
+                    <circle r="14.5"/>
+                    <g id="compass-needle">
+                        <path class="status__compass-north" d="M0 -12 L4.5 0 H-4.5 Z"/>
+                        <path class="status__compass-south" d="M0 12 L4.5 0 H-4.5 Z"/>
+                    </g>
+                </svg>
+                <span id="status-heading-text"></span>
+            </span>
+            <span id="status-stats" class="status__item status__item--muted"></span>
+            <!-- Nur im Browser am Pi (Touchscreen); in der App gibt es dafür die Einstellungen der App -->
+            <button id="settings-button" class="status__button" type="button" hidden>⚙ Einstellungen</button>
+        </footer>
+    </main>
+
+    <dialog id="settings-dialog" class="settings" aria-labelledby="settings-title">
+        <form method="dialog">
+            <h2 id="settings-title">Einstellungen</h2>
+            <fieldset>
+                <legend>Unterwegs als</legend>
+                <label><input type="radio" name="role" value="cyclist"> Fahrrad</label>
+                <label><input type="radio" name="role" value="car"> Auto</label>
+                <label><input type="radio" name="role" value="pedestrian"> Fußgänger</label>
+            </fieldset>
+            <fieldset>
+                <legend>Richtungsangaben</legend>
+                <label><input type="radio" name="directionStyle" value="relative"> hinten links</label>
+                <label><input type="radio" name="directionStyle" value="clock"> auf 7 Uhr</label>
+            </fieldset>
+            <fieldset>
+                <legend>Lagebild</legend>
+                <label><input type="checkbox" name="showOthers"> Unkritische Fahrzeuge anzeigen</label>
+                <label><input type="checkbox" name="showJunction"> Ampeln der ganzen Kreuzung zeigen</label>
+                <label>Ausschnitt
+                    <select name="mapRange" class="settings__select settings__select--inline">
+                        <option value="auto">automatisch</option>
+                        <option value="near">nah (25 m)</option>
+                        <option value="medium">mittel (60 m)</option>
+                        <option value="far">weit (150 m)</option>
+                    </select>
+                </label>
+            </fieldset>
+            <!-- Nur am Pi selbst: its-rx schickt den Kopplungszustand ausschließlich an lokale Verbindungen -->
+            <fieldset id="pairing" hidden>
+                <legend>Bluetooth (App)</legend>
+                <p id="pairing-status" class="settings__status" role="status"></p>
+                <button id="pairing-open" class="settings__action" type="button">Kopplung öffnen</button>
+                <button id="pairing-forget" class="settings__action settings__action--danger" type="button">Kopplungen löschen</button>
+            </fieldset>
+            <!-- Nur am Pi selbst und nur, wenn dort Szenarien eingerichtet sind (docs/simulator.md) -->
+            <fieldset id="simulation" hidden>
+                <legend>Simulation</legend>
+                <p id="simulation-status" class="settings__status" role="status"></p>
+                <select id="simulation-select" class="settings__select" aria-label="Szenario"></select>
+                <button id="simulation-start" class="settings__action" type="button">Start</button>
+                <button id="simulation-stop" class="settings__action settings__action--danger" type="button">Stopp</button>
+            </fieldset>
+            <button class="settings__close" type="submit">Schließen</button>
+        </form>
+    </dialog>
+</body>
+</html>

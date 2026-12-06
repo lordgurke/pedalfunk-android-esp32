@@ -1,0 +1,10 @@
+# {{ ansible_managed }}
+# Systemjournal des Pi
+[Journal]
+{% if its_pi_journal_persistent | bool %}
+# Auch über Neustarts behalten: Unterwegs hat der Pi kein Netz, die Logs von its-rx sollen danach noch lesbar sein
+Storage=persistent
+SystemMaxUse={{ its_pi_journal_max_use }}
+{% else %}
+Storage=volatile
+{% endif %}

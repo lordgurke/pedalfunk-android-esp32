@@ -1,0 +1,11 @@
+# Ergänzungen für /boot/firmware/config.txt (Raspberry Pi 5)
+[all]
+# PCIe (für ath9k über M.2/mPCIe-HAT)
+dtparam=pciex1
+# ath9k-Karten können nur 32-Bit-DMA (sonst: "Failed to allocate tx descriptors: -12")
+dtoverlay=pcie-32bit-dma-pi5
+# Eingebautes WLAN aus: spart Strom, kein Funk neben der 5,9-GHz-Antenne (Pi nur per Kabel erreichbar)
+dtoverlay=disable-wifi
+# Nur bei GNSS an UART (GPIO14/15) bzw. PPS an GPIO18 statt USB:
+#dtparam=uart0=on
+#dtoverlay=pps-gpio,gpiopin=18

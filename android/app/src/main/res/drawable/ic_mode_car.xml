@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+    SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Sinnbild Kraftwagen (angelehnt an StVO § 39), weiß für die Modus-Plakette -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M4,33V26Q4,23 8,22L14,15Q15.5,13 18.5,13H30Q33,13 34.5,15.5L40,22Q44,23 44,26V33H39.5A5.5,5.5 0,0 0,28.5 33H19.5A5.5,5.5 0,0 0,8.5 33ZM17,16.5L13,22H22.5V16.5ZM25.5,16.5V22H36L32.5,17.5Q31.8,16.5 30.5,16.5Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M10,33a4,4 0,1 0,8 0a4,4 0,1 0,-8 0Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M30,33a4,4 0,1 0,8 0a4,4 0,1 0,-8 0Z" />
+</vector>

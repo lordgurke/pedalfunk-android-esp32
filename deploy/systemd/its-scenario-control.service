@@ -1,0 +1,10 @@
+[Unit]
+Description=Auftrag für den Szenario-Simulator ausführen
+
+[Service]
+Type=oneshot
+# Prüft den Auftrag und startet oder stoppt its-scenario.service
+ExecStart=/usr/bin/its-scenario control
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes

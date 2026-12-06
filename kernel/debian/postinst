@@ -1,0 +1,39 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+set -e
+
+kernel_release="@KERNEL_RELEASE@"
+source_dir="/usr/lib/linux-image-its-rpi5/boot"
+boot_dir="/boot/firmware/its"
+
+if [ "$1" = "configure" ]; then
+    depmod -a "${kernel_release}"
+
+    # /boot/firmware ist FAT – dpkg kann dort nicht aktualisieren, daher hier kopieren.
+    # Alte Kernel-/DTB-Dateien zuerst weg, cmdline.txt bleibt erhalten.
+    mkdir -p "${boot_dir}"
+    rm -rf "${boot_dir}/overlays"
+    rm -f "${boot_dir}"/*.dtb "${boot_dir}/kernel_2712.img"
+    cp -r "${source_dir}/." "${boot_dir}/"
+
+    # os_prefix gilt auch für cmdline.txt – einmalig vom Stock-System übernehmen
+    if [ ! -f "${boot_dir}/cmdline.txt" ] && [ -f /boot/firmware/cmdline.txt ]; then
+        cp /boot/firmware/cmdline.txt "${boot_dir}/cmdline.txt"
+    fi
+
+    cat <<MSG
+
+Kernel ${kernel_release} liegt unter ${boot_dir}/ und ist nur mit os_prefix=its/ aktiv.
+Einmalig testen (fällt beim nächsten Reboot automatisch auf den Stock-Kernel zurück):
+
+  sudo cp /boot/firmware/config.txt /boot/firmware/tryboot.txt
+  printf '\n[all]\nos_prefix=its/\n' | sudo tee -a /boot/firmware/tryboot.txt
+  sudo reboot '0 tryboot'
+
+Details: /usr/share/doc/linux-image-its-rpi5/README.its
+MSG
+fi
+
+exit 0

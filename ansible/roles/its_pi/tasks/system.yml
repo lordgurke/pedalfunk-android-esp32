@@ -1,0 +1,91 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+# Neuere Pi-OS-Images richten sich beim ersten Start per cloud-init ein (Benutzer, SSH-Schlüssel, Hostname aus dem
+# Imager). Danach wird es nicht mehr gebraucht, läuft aber bei jedem Start erneut und schreibt dabei /etc/hosts
+# mit dem Namen aus dem Imager neu – dessen Einstellungen haben Vorrang vor allem in cloud.cfg.d.
+- name: Verzeichnis von cloud-init suchen
+  ansible.builtin.stat:
+    path: /etc/cloud
+  register: its_pi_cloud_init
+
+- name: Abschaltung von cloud-init nach der Ersteinrichtung
+  ansible.builtin.copy:
+    dest: /etc/cloud/cloud-init.disabled
+    content: |
+      Vom its_pi-Playbook angelegt: Die Ersteinrichtung ist erledigt, cloud-init läuft nicht mehr.
+      Datei löschen, um es wieder einzuschalten.
+    owner: root
+    group: root
+    mode: "0644"
+  when:
+    - its_pi_cloud_init.stat.exists
+    - its_pi_cloud_init_disabled | bool
+
+- name: Abschaltung von cloud-init aufheben
+  ansible.builtin.file:
+    path: /etc/cloud/cloud-init.disabled
+    state: absent
+  when: not (its_pi_cloud_init_disabled | bool)
+
+- name: Verzeichnis für journald-Zusatzkonfiguration
+  ansible.builtin.file:
+    path: /etc/systemd/journald.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Systemjournal flüchtig oder über Neustarts
+  ansible.builtin.template:
+    src: journald.conf.j2
+    dest: /etc/systemd/journald.conf.d/its-pi.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Journal neu starten
+    - Journal auf die Karte schreiben
+
+# Früherer Versuch dieses Playbooks, der gegen die Einstellungen aus dem Imager nicht ankam
+- name: Wirkungslose Einstellung für cloud-init entfernen
+  ansible.builtin.file:
+    path: /etc/cloud/cloud.cfg.d/99-its-hostname.cfg
+    state: absent
+
+# Eindeutiger Hostname: Danach ist der Pi per mDNS stabil als <name>.local erreichbar,
+# auch mit dynamischer Adresse und mit mehreren Pis im Netz.
+- name: Hostname bestimmen
+  ansible.builtin.set_fact:
+    its_pi_hostname_effective: >-
+      {{ ('pedalfunk-' ~ (ansible_facts.eth0.macaddress | replace(':', ''))[-6:])
+         if its_pi_hostname == 'auto' else its_pi_hostname }}
+  when: its_pi_hostname | length > 0
+
+- name: Hostname einrichten
+  when: its_pi_hostname | length > 0
+  block:
+    - name: Hostname prüfen
+      ansible.builtin.assert:
+        that: its_pi_hostname_effective is match('^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$')
+        fail_msg: "its_pi_hostname: nur Kleinbuchstaben, Ziffern und Bindestrich (oder 'auto')"
+        quiet: true
+
+    - name: Hostname setzen
+      ansible.builtin.hostname:
+        name: "{{ its_pi_hostname_effective }}"
+
+    - name: Hostname in /etc/hosts eintragen
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        regexp: '^127\.0\.1\.1\s'
+        line: "127.0.1.1\t{{ its_pi_hostname_effective }}"
+
+    # Ohne Neustart des mDNS-Dienstes bleibt der alte Name im Netz sichtbar
+    - name: Namen im mDNS aktualisieren
+      ansible.builtin.systemd_service:
+        name: avahi-daemon.service
+        state: restarted
+      when: ansible_facts.hostname != its_pi_hostname_effective
+      failed_when: false

@@ -1,0 +1,13 @@
+# Nach /etc/systemd/system/maps-publisher.timer, dann: systemctl enable --now maps-publisher.timer
+[Unit]
+Description=Pedalfunk: Regionskarten monatlich neu bauen
+
+[Timer]
+# Am 2. jedes Monats nachts. Öfter bringt wenig: Jede geänderte Region lädt jede App neu.
+OnCalendar=*-*-02 03:17
+# War der Host zum Termin aus, beim nächsten Start nachholen
+Persistent=true
+RandomizedDelaySec=30min
+
+[Install]
+WantedBy=timers.target

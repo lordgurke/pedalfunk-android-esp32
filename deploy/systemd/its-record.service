@@ -1,0 +1,43 @@
+[Unit]
+Description=Mitschnitt des ITS-G5-Empfangs mit GNSS-Spur (Auswertung von Testfahrten)
+Documentation=file:///usr/share/its-rx/examples/its-record.example
+# Läuft, solange its0 eingerichtet ist (Funkkarte oder MQTT-Brücke)
+BindsTo=sys-subsystem-net-devices-its0.device
+After=sys-subsystem-net-devices-its0.device its-ocb.service its-mqtt-bridge.service gpsd.service
+# Scheitert die OCB-Einrichtung (z.B. Stock-Kernel), gibt es nichts mitzuschneiden.
+# Ohne Funkkarte greift deren Bedingung nicht – das zählt nicht als Fehler.
+Requires=its-ocb.service
+# Nur mit Konfiguration – der Dienst ist ein Testwerkzeug und standardmäßig aus
+ConditionPathExists=/etc/default/its-record
+
+[Service]
+Environment=ITS_INTERFACE=its0
+EnvironmentFile=/etc/default/its-record
+ExecStart=/usr/bin/its-record
+Restart=on-failure
+RestartSec=10
+
+# Sitzungen unter /var/lib/its-record (bei DynamicUser in /var/lib/private, also nur für root lesbar)
+StateDirectory=its-record
+StateDirectoryMode=0750
+
+# Nur Raw-Socket zum Lauschen, sonst keinerlei Rechte
+DynamicUser=yes
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_PACKET AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=sys-subsystem-net-devices-its0.device

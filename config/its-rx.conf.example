@@ -1,0 +1,101 @@
+# its-rx – Beispielkonfiguration
+# Kopieren nach /etc/its-rx/its-rx.conf und anpassen.
+
+[link]
+# interface = Funkkarte im OCB-Modus (Vorgabe) | serial = ESP32-Empfänger am USB (docs/esp32.md)
+source = interface
+# ath9k-Interface im OCB-Modus auf Kanal 180 (5900 MHz), siehe its-ocb-setup
+# its0 = fester Name der ath9k-Karte (udev-Regel 70-its-ocb.rules)
+interface = its0
+# Nur bei source = serial: USB-Serial/JTAG des ESP32 (Buchse "USB" am Board)
+#device = /dev/ttyACM0
+
+[positioning]
+# auto (GNSS-Empfänger über gpsd bevorzugt, sonst Smartphone) | gpsd | phone | static
+source = auto
+gpsd-host = localhost
+gpsd-port = 2947
+# Unterhalb dieser Geschwindigkeit [m/s] wird der GNSS-Kurs nicht übernommen
+min-speed-for-course = 0.8
+fix-timeout = 2.0
+# Nur für source = static
+#static-latitude = 52.5163
+#static-longitude = 13.3777
+#static-heading = 0
+
+[phone]
+# Positionsmeldungen der App (Fallback bzw. einzige Quelle ohne GNSS-Empfänger)
+max-rate = 20
+max-age = 3.0
+max-accuracy = 50
+fix-timeout = 3.0
+
+[ble]
+# Anbindung der Android-App per Bluetooth LE
+enabled = true
+adapter = hci0
+# Name im Kopplungsdialog des Smartphones. Mit mehreren Geräten in Reichweite eindeutig machen, z.B. wie der Hostname
+# (pedalfunk-<letzte 6 Stellen der MAC>). Höchstens 26 Zeichen: Der Name muss in ein Bluetooth-Datenpaket passen.
+name = pedalfunk
+# Kopplung nur so lange nach dem Start und nur, solange noch kein Gerät gekoppelt ist
+# (neues Smartphone: its-rx einmal mit --ble-open-pairing starten oder am Display des Pi "Kopplung öffnen").
+# Gilt auch als Dauer des Fensters, wenn es am Display geöffnet wird.
+pairing-window = 120
+# PSK kommt per systemd aus /etc/credstore/ble-psk – nur für Tests hier eine Datei angeben
+#psk-file =
+
+[receiver]
+# Latenz aus generationDeltaTime schätzen – nur mit PPS-disziplinierter Uhr (chrony) einschalten
+use-generation-time = false
+
+[collision]
+horizon = 6.0
+step = 0.1
+danger-distance = 3.0
+danger-time = 3.0
+caution-distance = 6.0
+caution-time = 6.0
+minimum-approach = 0.5
+
+[tracker]
+max-object-age = 2.0
+hold-time = 1.5
+ego-min-speed = 0.8
+object-max-range = 300
+event-max-range = 2000
+# Parallelverkehr (gleiche oder entgegengesetzte Richtung bis zu dieser Kursabweichung in Grad) warnt nur
+# mit Blinker zum Rad hin oder wenn das Fahrzeug eindreht. 0 = Regel aus, jeder nahe Überholer warnt.
+parallel-tolerance = 20
+# Blinker zum Rad hin warnt bis zu diesem Abstand [m], auch ohne vorausberechneten Konflikt
+indicator-distance = 15
+
+[map]
+# Straßenkarte (dieselbe .cbrm wie in der App, siehe docs/karte.md). Damit ergänzt its-rx Warnungen um
+# "an der nächsten Einmündung/Kreuzung". Leer = aus.
+#file = /var/lib/its-rx/roads.cbrm
+# Verzeichnis mit einer Karte je Region (*.cbrm, docs/karten-verteilung.md). Geht zusätzlich zu "file" oder allein.
+# its-rx liest neue, geänderte und gelöschte Dateien im Betrieb ein; das Verzeichnis darf beim Start leer sein.
+#directory = /var/lib/its-rx/maps
+# So oft nachsehen [s]; 0 = nur auf "systemctl reload its-rx"
+#rescan-interval = 15
+# Karten-Bestellung der App annehmen und hier für den Lade-Dienst ablegen (its-map-loader.service holt die Karten
+# dann vom Kartenserver ins Verzeichnis oben). Leer = Bestellungen werden nicht angenommen.
+#order-file = /var/lib/its-maps/order/order.json
+
+[simulation]
+# Szenario-Simulator (docs/simulator.md): Verzeichnis mit Szenarien, die an der Anzeige des Pi auswählbar sind.
+# Leer = aus. Gestartet wird über den Dienst its-scenario, its-rx schreibt nur den Auftrag.
+#scenario-directory = /var/lib/its-rx/scenarios
+#control-directory = /run/its-scenario
+
+[traffic-lights]
+# Für wen die Ampeln ausgewählt werden: cyclist | car | pedestrian
+# Die App stellt das zur Laufzeit um; hier steht nur der Wert beim Start.
+role = cyclist
+
+[ui]
+# Nur lokal – der Kiosk-Browser läuft auf demselben Gerät
+listen-address = 127.0.0.1
+listen-port = 8765
+document-root = /usr/share/its-rx/public
+publish-interval = 200

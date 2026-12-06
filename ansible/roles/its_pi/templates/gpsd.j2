@@ -1,0 +1,7 @@
+# {{ ansible_managed }}
+# GNSS-Empfänger für its-rx
+DEVICES="{{ its_pi_gnss_device }}{% if its_pi_gnss_pps_gpio | string | length > 0 %} /dev/pps0{% endif %}"
+# -n: Empfänger sofort pollen, auch ohne Client (schnellerer Fix); Baudrate erkennt gpsd selbst
+GPSD_OPTIONS="-n"
+# Kein Hotplug über gpsd: Später eingesteckte Empfänger übernimmt its-gnss-rate per gpsd-Neustart
+USBAUTO="false"

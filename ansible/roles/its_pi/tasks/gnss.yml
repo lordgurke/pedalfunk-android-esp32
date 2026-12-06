@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+- name: Dienst gpsd konfigurieren
+  ansible.builtin.template:
+    src: gpsd.j2
+    dest: /etc/default/gpsd
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Dienst gpsd neu starten
+
+- name: Verzeichnis für chrony-Zusatzkonfiguration
+  ansible.builtin.file:
+    path: /etc/chrony/conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Chrony per GNSS (und ggf. PPS) disziplinieren
+  ansible.builtin.template:
+    src: chrony-gnss.conf.j2
+    dest: /etc/chrony/conf.d/its-gnss.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Chrony neu starten
+
+- name: Dienst zum Setzen der GNSS-Rate
+  ansible.builtin.template:
+    src: its-gnss-rate.service.j2
+    dest: /etc/systemd/system/its-gnss-rate.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Systemd neu laden
+    - GNSS-Rate setzen
+
+- name: Dienst gpsd aktivieren
+  ansible.builtin.systemd_service:
+    name: gpsd.socket
+    enabled: true
+    state: started
+  ignore_errors: "{{ ansible_check_mode }}"
+
+# Früher an multi-user.target gehängt – blockierte ohne Empfänger das Boot-Ende
+- name: Alte Aktivierung der GNSS-Rate entfernen
+  ansible.builtin.file:
+    path: /etc/systemd/system/multi-user.target.wants/its-gnss-rate.service
+    state: absent
+
+- name: GNSS-Rate setzen, sobald der Empfänger auftaucht
+  ansible.builtin.systemd_service:
+    name: its-gnss-rate.service
+    enabled: true
+    daemon_reload: true
+  ignore_errors: "{{ ansible_check_mode }}"

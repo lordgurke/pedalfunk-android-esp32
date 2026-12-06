@@ -1,0 +1,52 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: linux (Raspberry Pi) mit ITS-G5-Patches, wireless-regdb
+Source: https://github.com/raspberrypi/linux
+        https://git.kernel.org/pub/scm/linux/kernel/git/wens/wireless-regdb.git
+Comment:
+ Dieses Paket enthält einen aus dem Raspberry-Pi-Kernel gebauten Linux-Kernel mit Modulen und die
+ Regulierungsdatenbank wireless-regdb, beide mit kleinen Änderungen für den Empfang von ITS-G5.
+ .
+ Der zugehörige Quelltext besteht aus dem unveränderten Stand der beiden Projekte und den Patches:
+ .
+  - Branch, Tag und Commit beider Quellen stehen in der Datei "build-info" in diesem Verzeichnis.
+  - Die Patches und die Kernel-Konfiguration liegen in diesem Verzeichnis unter "source/".
+  - Bauanleitung: docker/kernel im Repository des Projekts Pedalfunk (cits-bicycle).
+ .
+ Damit lässt sich das Paket vollständig nachbauen.
+
+Files: *
+Copyright: 1991-2026 Linus Torvalds und die Mitwirkenden am Linux-Kernel
+           2012-2026 Raspberry Pi Ltd und Mitwirkende
+           2026 Max Grobecker und Pedalfunk-Mitwirkende (ITS-G5-Patches)
+License: GPL-2
+Comment:
+ Einzelne Dateien des Kernels stehen unter weiteren, mit der GPL-2 verträglichen Lizenzen; maßgeblich sind die
+ Angaben im Kernel-Quelltext (Verzeichnis LICENSES/ und die SPDX-Vermerke der Dateien).
+
+Files: /usr/lib/firmware/updates/*/regulatory.db
+       /usr/lib/firmware/updates/*/regulatory.db.p7s
+Copyright: 2008 Luis R. Rodriguez, 2008 Johannes Berg, 2008 Michael Green und die Mitwirkenden an wireless-regdb
+           2026 Max Grobecker und Pedalfunk-Mitwirkende (Eintrag für ITS-G5)
+License: ISC
+
+License: GPL-2
+ This program is free software; you can redistribute it and/or modify it under the terms of
+ version 2 of the GNU General Public License as published by the Free Software Foundation.
+ .
+ This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+ without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+ See the GNU General Public License for more details.
+ .
+ Auf Debian-Systemen liegt der vollständige Text in /usr/share/common-licenses/GPL-2.
+
+License: ISC
+ Permission to use, copy, modify, and/or distribute this software for any purpose with or
+ without fee is hereby granted, provided that the above copyright notice and this permission
+ notice appear in all copies.
+ .
+ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS
+ SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE
+ AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT,
+ NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE
+ OF THIS SOFTWARE.

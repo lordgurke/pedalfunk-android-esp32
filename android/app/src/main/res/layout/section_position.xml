@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+    SPDX-License-Identifier: Apache-2.0
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/debug_position"
+        style="@style/SettingsChoice"
+        android:layout_width="match_parent"
+        android:fontFamily="monospace"
+        android:textIsSelectable="true" />
+
+    <TextView
+        style="@style/SectionHeading"
+        android:text="@string/settings_simulation" />
+
+    <TextView
+        style="@style/SettingsHint"
+        android:text="@string/settings_simulation_hint" />
+
+    <Switch
+        android:id="@+id/simulation_enabled"
+        style="@style/SettingsChoice"
+        android:layout_width="match_parent"
+        android:text="@string/settings_simulation_enabled" />
+
+    <TextView
+        style="@style/SettingsFieldLabel"
+        android:labelFor="@+id/simulation_plus_code"
+        android:text="@string/settings_simulation_plus_code" />
+
+    <EditText
+        android:id="@id/simulation_plus_code"
+        style="@style/SettingsField"
+        android:inputType="textCapCharacters|textNoSuggestions" />
+
+    <Button
+        android:id="@+id/simulation_plus_code_apply"
+        style="@style/ToolbarButton"
+        android:minHeight="48dp"
+        android:text="@string/settings_simulation_plus_code_apply" />
+
+    <TextView
+        style="@style/SettingsFieldLabel"
+        android:labelFor="@+id/simulation_latitude"
+        android:text="@string/settings_simulation_latitude" />
+
+    <EditText
+        android:id="@id/simulation_latitude"
+        style="@style/SettingsField"
+        android:inputType="numberDecimal|numberSigned" />
+
+    <TextView
+        style="@style/SettingsFieldLabel"
+        android:labelFor="@+id/simulation_longitude"
+        android:text="@string/settings_simulation_longitude" />
+
+    <EditText
+        android:id="@id/simulation_longitude"
+        style="@style/SettingsField"
+        android:inputType="numberDecimal|numberSigned" />
+
+    <TextView
+        style="@style/SettingsFieldLabel"
+        android:labelFor="@+id/simulation_heading"
+        android:text="@string/settings_simulation_heading" />
+
+    <EditText
+        android:id="@id/simulation_heading"
+        style="@style/SettingsField"
+        android:inputType="numberDecimal" />
+
+    <TextView
+        style="@style/SettingsFieldLabel"
+        android:labelFor="@+id/simulation_speed"
+        android:text="@string/settings_simulation_speed" />
+
+    <EditText
+        android:id="@id/simulation_speed"
+        style="@style/SettingsField"
+        android:inputType="numberDecimal" />
+
+    <Button
+        android:id="@+id/simulation_apply"
+        style="@style/ToolbarButton"
+        android:text="@string/settings_simulation_apply" />
+</LinearLayout>

@@ -1,0 +1,59 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+- name: Voraussetzungen prüfen
+  ansible.builtin.import_tasks: preflight.yml
+  tags: [always]
+
+- name: Hostname
+  ansible.builtin.import_tasks: system.yml
+  tags: [system]
+
+- name: Pakete installieren
+  ansible.builtin.import_tasks: packages.yml
+  tags: [packages]
+
+- name: Boot-Konfiguration
+  ansible.builtin.import_tasks: boot.yml
+  tags: [boot]
+
+- name: ITS-Kernel aktivieren
+  ansible.builtin.import_tasks: kernel.yml
+  tags: [kernel]
+
+- name: GNSS und Zeit
+  ansible.builtin.import_tasks: gnss.yml
+  tags: [gnss]
+
+- name: Bluetooth LE
+  ansible.builtin.import_tasks: bluetooth.yml
+  tags: [bluetooth]
+
+- name: Dienst its-rx konfigurieren
+  ansible.builtin.import_tasks: its_rx.yml
+  tags: [its_rx]
+
+- name: Karten-Lade-Dienst
+  ansible.builtin.import_tasks: maps.yml
+  tags: [maps, its_rx]
+
+- name: Lokale Anzeige (Kiosk)
+  ansible.builtin.import_tasks: kiosk.yml
+  tags: [kiosk]
+
+- name: MQTT-Brücke (Test ohne Funkkarte)
+  ansible.builtin.import_tasks: mqtt_bridge.yml
+  tags: [mqtt_bridge]
+
+- name: Mitschnitt (Auswertung von Testfahrten)
+  ansible.builtin.import_tasks: record.yml
+  tags: [record]
+
+- name: Szenario-Simulator
+  ansible.builtin.import_tasks: scenario.yml
+  tags: [scenario]
+
+- name: Neustart und Prüfung
+  ansible.builtin.import_tasks: reboot.yml
+  tags: [always]

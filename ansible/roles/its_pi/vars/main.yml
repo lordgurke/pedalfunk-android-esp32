@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+# Kernel-Kommandozeile mit gesetzter WLAN-Regdomain (ersetzt oder hängt an).
+# Erwartet its_pi_cmdline_current (eine Zeile) – genutzt in boot.yml und tests/render.yml.
+its_pi_cmdline_updated: >-
+  {{ its_pi_cmdline_current | regex_replace('cfg80211\.ieee80211_regdom=\S+', 'cfg80211.ieee80211_regdom=' ~ its_pi_country)
+     if its_pi_cmdline_current is search('cfg80211\.ieee80211_regdom=')
+     else its_pi_cmdline_current ~ ' cfg80211.ieee80211_regdom=' ~ its_pi_country }}

@@ -1,0 +1,68 @@
+diff --git a/drivers/net/wireless/ath/Kconfig b/drivers/net/wireless/ath/Kconfig
+index 910c10028..c5c79407e 100644
+--- a/drivers/net/wireless/ath/Kconfig
++++ b/drivers/net/wireless/ath/Kconfig
+@@ -37,6 +37,20 @@ config ATH_TRACEPOINTS
+ 	  This option enables tracepoints for atheros wireless drivers.
+ 	  Currently, ath9k makes use of this facility.
+ 
++config ATH_USER_REGD
++	bool "Atheros: leave regulatory enforcement to cfg80211 only"
++	depends on CFG80211_CERTIFICATION_ONUS
++	default n
++	help
++	  Do not apply the regulatory domain programmed into the card's
++	  EEPROM. Channel availability and power limits are then taken
++	  solely from cfg80211 (regulatory.db and the configured country).
++	  Required for channels outside the EEPROM world regdomain, e.g.
++	  ITS-G5 at 5.9 GHz.
++
++	  You are responsible for complying with local regulations.
++	  Say N unless you know exactly why you need this.
++
+ config ATH_REG_DYNAMIC_USER_REG_HINTS
+ 	bool "Atheros dynamic user regulatory hints"
+ 	depends on CFG80211_CERTIFICATION_ONUS
+diff --git a/drivers/net/wireless/ath/ath9k/init.c b/drivers/net/wireless/ath/ath9k/init.c
+index ee951493e..5c0859983 100644
+--- a/drivers/net/wireless/ath/ath9k/init.c
++++ b/drivers/net/wireless/ath/ath9k/init.c
+@@ -1062,7 +1062,7 @@ int ath9k_init_device(u16 devid, struct ath_softc *sc,
+ 	}
+ 
+ 	/* Handle world regulatory */
+-	if (!ath_is_world_regd(reg)) {
++	if (!IS_ENABLED(CONFIG_ATH_USER_REGD) && !ath_is_world_regd(reg)) {
+ 		error = regulatory_hint(hw->wiphy, reg->alpha2);
+ 		if (error)
+ 			goto debug_cleanup;
+diff --git a/drivers/net/wireless/ath/regd.c b/drivers/net/wireless/ath/regd.c
+index f15e7bd69..eb987deec 100644
+--- a/drivers/net/wireless/ath/regd.c
++++ b/drivers/net/wireless/ath/regd.c
+@@ -511,6 +511,13 @@ void ath_reg_notifier_apply(struct wiphy *wiphy,
+ {
+ 	struct ath_common *common = container_of(reg, struct ath_common,
+ 						 regulatory);
++
++	if (IS_ENABLED(CONFIG_ATH_USER_REGD)) {
++		if (request)
++			reg->region = request->dfs_region;
++		return;
++	}
++
+ 	/* We always apply this */
+ 	ath_reg_apply_radar_flags(wiphy, reg);
+ 
+@@ -640,6 +647,11 @@ ath_regd_init_wiphy(struct ath_regulatory *reg,
+ 	const struct ieee80211_regdomain *regd;
+ 
+ 	wiphy->reg_notifier = reg_notifier;
++
++	/* cfg80211 alone decides: no EEPROM based custom world regdomain */
++	if (IS_ENABLED(CONFIG_ATH_USER_REGD))
++		return 0;
++
+ 	wiphy->regulatory_flags |= REGULATORY_STRICT_REG |
+ 				   REGULATORY_CUSTOM_REG;
+ 

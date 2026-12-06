@@ -1,0 +1,58 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+- name: Boot-Einträge in config.txt
+  ansible.builtin.blockinfile:
+    path: /boot/firmware/config.txt
+    marker: "# {mark} its-pi boot (Ansible)"
+    block: |
+      [all]
+      {% if its_pi_pcie_enable %}
+      dtparam=pciex1
+      # AR9280 & Co. können nur 32-Bit-DMA – ohne das scheitert ath9k mit "Failed to allocate tx descriptors: -12"
+      dtoverlay=pcie-32bit-dma-pi5
+      {% endif %}
+      {% if its_pi_disable_onboard_wifi %}
+      dtoverlay=disable-wifi
+      {% endif %}
+      {% if its_pi_gnss_device == '/dev/ttyAMA0' %}
+      dtparam=uart0=on
+      {% endif %}
+      {% if its_pi_gnss_pps_gpio | string | length > 0 %}
+      dtoverlay=pps-gpio,gpiopin={{ its_pi_gnss_pps_gpio }}
+      {% endif %}
+  register: its_pi_config_txt
+
+- name: Kernel-Kommandozeilen suchen
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /boot/firmware/cmdline.txt
+    - /boot/firmware/its/cmdline.txt
+  register: its_pi_cmdline_stat
+
+- name: Kernel-Kommandozeilen lesen
+  ansible.builtin.slurp:
+    src: "{{ item.item }}"
+  loop: "{{ its_pi_cmdline_stat.results | selectattr('stat.exists') | list }}"
+  loop_control:
+    label: "{{ item.item }}"
+  register: its_pi_cmdline_raw
+
+# cmdline.txt ist genau eine Zeile – Regdomain ersetzen oder anhängen (vars/main.yml).
+# /boot/firmware ist FAT: kein owner/mode (chmod schlägt dort fehl)
+- name: WLAN-Regdomain in den Kernel-Kommandozeilen setzen
+  ansible.builtin.copy:  # noqa: risky-file-permissions
+    dest: "{{ item.source }}"
+    content: "{{ its_pi_cmdline_updated }}\n"
+  vars:
+    its_pi_cmdline_current: "{{ item.content | b64decode | trim }}"
+  loop: "{{ its_pi_cmdline_raw.results }}"
+  loop_control:
+    label: "{{ item.source }}"
+  register: its_pi_cmdline
+
+- name: Neustart vormerken bei geänderter Boot-Konfiguration
+  ansible.builtin.set_fact:
+    its_pi_reboot_required: "{{ its_pi_reboot_required or its_pi_config_txt.changed or its_pi_cmdline.changed }}"

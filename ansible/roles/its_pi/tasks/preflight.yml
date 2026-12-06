@@ -1,0 +1,164 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+- name: Hardware-Modell lesen
+  ansible.builtin.slurp:
+    src: /proc/device-tree/model
+  register: its_pi_model_raw
+
+- name: Raspberry Pi 5 mit 64-Bit-Debian trixie verlangen
+  ansible.builtin.assert:
+    that:
+      - "'Raspberry Pi 5' in (its_pi_model_raw.content | b64decode)"
+      - ansible_facts.architecture == 'aarch64'
+      - ansible_facts.distribution_release == 'trixie'
+    fail_msg: >-
+      Erwartet: Raspberry Pi 5, aarch64, trixie – gefunden:
+      {{ its_pi_model_raw.content | b64decode | trim }}, {{ ansible_facts.architecture }},
+      {{ ansible_facts.distribution_release }}
+    quiet: true
+
+- name: Kernel-Aktivierung prüfen
+  ansible.builtin.assert:
+    that:
+      - its_pi_kernel_activation in ['none', 'tryboot', 'permanent']
+      - its_pi_kernel_activation == 'none' or its_pi_install_kernel
+    fail_msg: "its_pi_kernel_activation muss none/tryboot/permanent sein (tryboot/permanent nur mit its_pi_install_kernel)"
+    quiet: true
+
+- name: Empfangsketten prüfen
+  ansible.builtin.assert:
+    that: its_pi_ocb_rx_chainmask | string is match('^[1-7]?$')
+    fail_msg: "its_pi_ocb_rx_chainmask: leer (alle Ketten) oder Bitmaske 1-7, bei der AR9280 1 oder 3"
+    quiet: true
+
+- name: Größe des Systemjournals prüfen
+  ansible.builtin.assert:
+    that: its_pi_journal_max_use | string is match('^[0-9]+[KMG]?$')
+    fail_msg: "its_pi_journal_max_use: Zahl mit optionaler Einheit K, M oder G, z.B. 200M"
+    quiet: true
+
+- name: Pakete auf dem Steuerrechner suchen
+  ansible.builtin.set_fact:
+    its_pi_rx_package: >-
+      {{ lookup('ansible.builtin.fileglob', its_pi_packages_dir ~ '/its-rx_*_arm64.deb', wantlist=True) | sort | last | default('') }}
+    its_pi_kernel_package: >-
+      {{ lookup('ansible.builtin.fileglob', its_pi_packages_dir ~ '/linux-image-its-rpi5_*_arm64.deb', wantlist=True) | sort | last | default('') }}
+    its_pi_reboot_required: false
+
+- name: Pakete müssen gebaut sein
+  ansible.builtin.assert:
+    that:
+      - its_pi_rx_package | length > 0
+      - not its_pi_install_kernel or (its_pi_kernel_package | length > 0)
+    fail_msg: >-
+      Pakete fehlen in {{ its_pi_packages_dir }} – erst bauen:
+      docker compose run --rm build-arm64 / build-kernel
+    quiet: true
+
+- name: PSK-Datei auf dem Steuerrechner prüfen
+  when: its_pi_ble_enabled
+  block:
+    - name: PSK-Datei suchen
+      ansible.builtin.stat:
+        path: "{{ its_pi_ble_psk_file }}"
+      delegate_to: localhost
+      become: false
+      register: its_pi_psk_stat
+
+    - name: PSK muss vorhanden sein
+      ansible.builtin.assert:
+        that: its_pi_psk_stat.stat.exists
+        fail_msg: "PSK fehlt: {{ its_pi_ble_psk_file }} – erzeugen mit tools/ble-psk/generate-psk.sh (derselbe wie im App-Build!)"
+        quiet: true
+
+- name: Positionsquelle prüfen
+  ansible.builtin.assert:
+    that:
+      - its_pi_rx_positioning in ['auto', 'gpsd', 'phone', 'static']
+      - >-
+        its_pi_rx_positioning != 'static' or
+        ((its_pi_rx_static_latitude | float(default=999)) | abs <= 90
+        and (its_pi_rx_static_longitude | float(default=999)) | abs <= 180
+        and (its_pi_rx_static_heading | float(default=-1)) >= 0
+        and (its_pi_rx_static_heading | float(default=999)) < 360)
+    fail_msg: >-
+      its_pi_rx_positioning muss auto/gpsd/phone/static sein; static braucht
+      its_pi_rx_static_latitude, its_pi_rx_static_longitude und its_pi_rx_static_heading (0 bis unter 360)
+    quiet: true
+
+- name: Einstellungen des Mitschnitts prüfen
+  ansible.builtin.assert:
+    that:
+      - its_pi_record_keep_days | string is match('^[0-9]{1,6}$')
+      - its_pi_record_file_mb | string is match('^[0-9]{1,6}$')
+      - its_pi_record_file_mb | int >= 1
+      - its_pi_record_file_count | string is match('^[0-9]{1,6}$')
+      - its_pi_record_file_count | int >= 1
+    fail_msg: >-
+      Mitschnitt: its_pi_record_keep_days (0 = nie löschen), its_pi_record_file_mb und its_pi_record_file_count
+      (je mindestens 1) müssen ganze Zahlen sein
+    quiet: true
+  when: its_pi_record_enabled | bool
+
+- name: MQTT-Brücke prüfen
+  when: its_pi_mqtt_bridge_enabled | bool
+  block:
+    # Die Werte landen in einer systemd-Umgebungsdatei: keine Leerzeichen, Anführungszeichen oder Zeilenumbrüche
+    - name: Broker und Topic der MQTT-Brücke prüfen
+      ansible.builtin.assert:
+        that:
+          - its_pi_mqtt_bridge_broker is match('^mqtts?://[A-Za-z0-9._-]+(:[0-9]{1,5})?$')
+          - its_pi_mqtt_bridge_topic is match('^[A-Za-z0-9._/+#-]+$')
+          - its_pi_mqtt_bridge_username is match('^[A-Za-z0-9._@-]*$')
+          - its_pi_ocb_interface is match('^[A-Za-z0-9_.]{1,10}$')
+        fail_msg: >-
+          MQTT-Brücke: its_pi_mqtt_bridge_broker (mqtt[s]://host[:port]) und its_pi_mqtt_bridge_topic setzen;
+          erlaubt sind nur Buchstaben, Ziffern und . _ - / + # (Benutzername zusätzlich @)
+        quiet: true
+
+    - name: MQTT-Passwortdatei suchen
+      ansible.builtin.stat:
+        path: "{{ its_pi_mqtt_bridge_password_file }}"
+      delegate_to: localhost
+      become: false
+      register: its_pi_mqtt_password_stat
+      when: its_pi_mqtt_bridge_username | length > 0
+
+    - name: MQTT-Passwort muss vorhanden sein
+      ansible.builtin.assert:
+        that: its_pi_mqtt_password_stat.stat.exists
+        fail_msg: "MQTT-Passwort fehlt: {{ its_pi_mqtt_bridge_password_file }} (eine Zeile, chmod 600)"
+        quiet: true
+      when: its_pi_mqtt_bridge_username | length > 0
+
+- name: Straßenkarte auf dem Steuerrechner prüfen
+  when: its_pi_map_file | length > 0
+  block:
+    - name: Straßenkarte suchen
+      ansible.builtin.stat:
+        path: "{{ its_pi_map_file }}"
+      delegate_to: localhost
+      become: false
+      register: its_pi_map_stat
+
+    - name: Straßenkarte muss vorhanden sein
+      ansible.builtin.assert:
+        that: its_pi_map_stat.stat.exists
+        fail_msg: "Straßenkarte fehlt: {{ its_pi_map_file }} – erst bauen: docker compose run --rm build-map"
+        quiet: true
+
+- name: PCIe-Bus nach ath9k-Karte durchsuchen
+  ansible.builtin.command: lspci -nn
+  register: its_pi_lspci
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Hinweis bei fehlender ath9k-Karte
+  ansible.builtin.debug:
+    msg: >-
+      Keine Atheros-Karte in lspci gefunden. Nach dem Aktivieren von PCIe (Neustart) erneut prüfen;
+      ohne Karte läuft its-rx, empfängt aber nichts.
+  when: "'Atheros' not in (its_pi_lspci.stdout | default(''))"

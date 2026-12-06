@@ -1,0 +1,44 @@
+[Unit]
+Description=C-ITS-Empfänger mit Kollisionswarnung
+# Keine Abhängigkeit zu its-ocb.service: das startet von selbst, sobald its0 auftaucht.
+# its-rx verkraftet ein fehlendes oder kurz ausfallendes Interface und versucht es weiter –
+# BLE ist damit auch ohne Funkkarte sofort da.
+After=network.target gpsd.socket bluetooth.service
+Wants=gpsd.socket bluetooth.service
+
+[Service]
+ExecStart=/usr/bin/its-rx --config /etc/its-rx/its-rx.conf
+# Kartendateien sofort neu einlesen (its-rx sieht auch von selbst regelmäßig nach)
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=2
+# BLE-PSK aus /etc/credstore/ble-psk (root, 0600) – als $CREDENTIALS_DIRECTORY/ble-psk lesbar
+ImportCredential=ble-psk
+
+# Nur Raw-Socket-Empfang, sonst keinerlei Rechte.
+# Fester Systembenutzer (sysusers.d) statt DynamicUser: dynamische Benutzer kommen
+# auf Pi OS nicht auf den System-D-Bus, den its-rx für BlueZ braucht.
+User=its-rx
+Group=its-rx
+AmbientCapabilities=CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_RAW
+NoNewPrivileges=yes
+ProtectSystem=strict
+# Auftragsdatei für den Szenario-Simulator; fehlt das Verzeichnis, ist die Simulation nicht eingerichtet
+ReadWritePaths=-/run/its-scenario
+# Karten-Bestellung der App für den Lade-Dienst; fehlt das Verzeichnis, ist er nicht eingerichtet
+ReadWritePaths=-/var/lib/its-maps/order
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_PACKET AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

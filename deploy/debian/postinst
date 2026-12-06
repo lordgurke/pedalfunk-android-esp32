@@ -1,0 +1,16 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+set -e
+
+if [ "$1" = "configure" ]; then
+    # Dienstbenutzer anlegen (dynamische Benutzer lässt der dbus-daemon von Pi OS nicht auf den System-Bus)
+    systemd-sysusers /usr/lib/sysusers.d/its-rx.conf
+    # Benutzer des Karten-Lade-Dienstes; eingeschaltet wird der Dienst getrennt (docs/karten-verteilung.md)
+    systemd-sysusers /usr/lib/sysusers.d/its-maps.conf
+    udevadm control --reload 2>/dev/null || true
+    systemctl daemon-reload 2>/dev/null || true
+fi
+
+exit 0

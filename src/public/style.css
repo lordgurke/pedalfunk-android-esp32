@@ -1,0 +1,1276 @@
+/*
+ * SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/*
+ * Lagebild für kleine Displays: hochkant (z.B. 240x400) als Hauptziel,
+ * quer mit genug Breite (>= 640 px) zusätzlich mit Detaillisten.
+ * Warnstufen sind auch ohne Farbe unterscheidbar (Umriss / invertierte Plakette / Kantenbalken).
+ */
+:root {
+    --color-background: #0b0d10;
+    --color-surface: #161a20;
+    --color-text: #f2f4f7;
+    --color-muted: #8a93a0;
+    --color-ok: #35b58c;
+    --color-caution: #ffb020;
+    --color-danger: #ff3b30;
+    --color-emergency: #4d8dff;
+    --color-indicator: #ff9500;
+    /* Vorhergesagter Weg: Magenta kommt in Fahrbahn, Ampeln und Warnstufen sonst nicht vor */
+    --color-prediction: #ff4ddb;
+    --color-road: #3a4250;
+    --level-color: var(--color-ok);
+    --gap: clamp(4px, 1.5vmin, 12px);
+    font-family: system-ui, "DejaVu Sans", sans-serif;
+    color-scheme: dark;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    height: 100%;
+    background: var(--color-background);
+    color: var(--color-text);
+    overflow: hidden;
+    cursor: none;
+    touch-action: none;
+    user-select: none;
+}
+
+body[data-level="caution"] {
+    --level-color: var(--color-caution);
+}
+
+body[data-level="danger"] {
+    --level-color: var(--color-danger);
+}
+
+body[data-level="unknown"] {
+    --level-color: var(--color-muted);
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+/* --- Grundlayout: hochkant / klein --- */
+.layout {
+    display: grid;
+    grid-template-areas: "scene" "infobar" "status";
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--gap);
+    height: 100%;
+    padding: var(--gap);
+}
+
+.scene-area {
+    grid-area: scene;
+    /* Bezugspunkt für das Overlay bei stillem Empfang */
+    position: relative;
+    min-height: 0;
+    border: 3px solid var(--level-color);
+    border-radius: 10px;
+    background: var(--color-surface);
+    overflow: hidden;
+}
+
+.lists {
+    display: none;
+}
+
+/* --- Quer mit genug Platz: Lagebild links, Details rechts --- */
+@media (orientation: landscape) and (min-width: 640px) {
+    .layout {
+        grid-template-areas:
+            "scene lists"
+            "infobar lists"
+            "status status";
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    }
+
+    .lists {
+        grid-area: lists;
+        display: grid;
+        grid-template-rows: 1fr 1fr;
+        gap: var(--gap);
+        min-height: 0;
+    }
+
+    /* Quer ist die Höhe knapp: Hinweiszeile kleiner, damit das Lagebild mehr Platz bekommt */
+    .layout .infobar {
+        font-size: clamp(12px, 3.6vmin, 20px);
+    }
+}
+
+/* --- Offline-Straßenkarte: dezent, damit Symbole und Warnungen vorn bleiben --- */
+.map__road {
+    fill: none;
+    stroke: var(--color-road);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    /* Strichstärke in Bildpixeln, unabhängig vom Kartenmaßstab */
+    vector-effect: non-scaling-stroke;
+}
+
+.map__road--0 {
+    stroke-width: 7;
+}
+
+.map__road--1 {
+    stroke-width: 5;
+}
+
+.map__road--2 {
+    stroke-width: 3;
+}
+
+.map__road--3 {
+    stroke-width: 1.5;
+    stroke-dasharray: 4 3;
+}
+
+/* --- Kreuzungssicht: Zufahrten und Furten in der Farbe ihres Signals --- */
+.junction {
+    --junction-color: var(--color-muted);
+}
+
+.junction [data-color="stop"] {
+    --junction-color: var(--color-danger);
+}
+
+.junction [data-color="caution"] {
+    --junction-color: var(--color-caution);
+}
+
+.junction [data-color="go"],
+.junction [data-color="go-permissive"] {
+    --junction-color: var(--color-ok);
+}
+
+.junction__line,
+.junction__bar,
+.junction__own {
+    fill: none;
+    stroke: var(--junction-color);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.junction__line {
+    stroke-width: 5;
+    stroke-opacity: 0.75;
+}
+
+.junction__line--cycle {
+    stroke-width: 3;
+}
+
+.junction__line--other {
+    stroke-width: 3;
+    stroke-opacity: 0.45;
+}
+
+/* Furt: gestrichelt wie die Markierung auf der Straße */
+.junction__line--crosswalk {
+    stroke-width: 4;
+    stroke-linecap: butt;
+    stroke-dasharray: 3 3;
+}
+
+/* Bedingt verträgliches Grün (Vorrang beachten): gestrichelt, damit es sich von geschütztem Grün abhebt */
+.junction__line[data-color="go-permissive"]:not(.junction__line--crosswalk) {
+    stroke-dasharray: 7 5;
+}
+
+.junction__bar {
+    stroke-width: 6;
+    stroke-linecap: butt;
+}
+
+.junction__bar[data-color="go-permissive"] {
+    stroke-dasharray: 3 2;
+}
+
+/* Eigene Zufahrt bzw. Furt: helle Kontur unter der Linie */
+.junction__own {
+    stroke: var(--color-text);
+    stroke-width: 9;
+    stroke-opacity: 0.55;
+}
+
+.junction__own--cycle,
+.junction__own--crosswalk {
+    stroke-width: 7;
+}
+
+.junction [data-blink] {
+    animation: blink 1s steps(2, jump-none) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .junction [data-blink] {
+        animation: none;
+    }
+}
+
+.map__attribution {
+    fill: var(--color-muted);
+    font-size: 10px;
+}
+
+/* --- Szene --- */
+.scene {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* Eigene Position von oben, leicht durchscheinend; je Rolle ein Symbol */
+.scene__ego {
+    opacity: 0.85;
+}
+
+.scene__ego-turn {
+    display: none;
+    fill: #f5a623;
+    stroke: #000;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    animation: ego-turn-blink 0.7s steps(1, end) infinite;
+}
+
+.scene__ego[data-turn="left"] .scene__ego-turn--left,
+.scene__ego[data-turn="right"] .scene__ego-turn--right {
+    display: inline;
+}
+
+@keyframes ego-turn-blink {
+    50% { opacity: 0.25; }
+}
+
+.scene__ego-symbol {
+    display: none;
+}
+
+.scene__ego[data-role="cyclist"] .scene__ego-symbol[data-role="cyclist"],
+.scene__ego[data-role="car"] .scene__ego-symbol[data-role="car"],
+.scene__ego[data-role="pedestrian"] .scene__ego-symbol[data-role="pedestrian"] {
+    display: inline;
+}
+
+/* Scheiben des Autos als Aussparung */
+.scene__ego-glass {
+    fill: var(--color-surface);
+}
+
+/* Nähte und Knopf der Kappe als Aussparung */
+.scene__ego-seam {
+    fill: none;
+    stroke: var(--color-surface);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+}
+
+.scene__ego-button {
+    fill: var(--color-surface);
+}
+
+.scene__ego-shell {
+    fill: var(--color-text);
+}
+
+/* Schirm vorn: zeigt die Fahrtrichtung */
+.scene__ego-visor {
+    fill: var(--color-muted);
+}
+
+.scene__ego-shell {
+    stroke: var(--color-surface);
+    stroke-width: 1.5;
+}
+
+/* Lüftungsschlitze als Aussparung */
+.scene__ego-vent {
+    fill: none;
+    stroke: var(--color-surface);
+    stroke-width: 3;
+    stroke-linecap: round;
+}
+
+
+/*
+ * Steht der Empfang still: Warndreieck mit dem Grund, über der Karte. Als eigene Schicht über dem
+ * Lagebild statt darin – ohne Position hat dessen Koordinatensystem keinen Maßstab.
+ */
+.blocked {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    /* Nur Hinweis, keine Bedienung: Tippen soll weiterhin das Lagebild treffen */
+    pointer-events: none;
+}
+
+.blocked[hidden] {
+    display: none;
+}
+
+.blocked__sign {
+    width: clamp(56px, 18vmin, 128px);
+    height: clamp(56px, 18vmin, 128px);
+    /* Abgedunkelter Grund, damit das Dreieck auch über heller Karte steht */
+    filter: drop-shadow(0 0 6px rgb(0 0 0 / 80%));
+}
+
+.blocked__triangle {
+    fill: none;
+    stroke: var(--color-caution);
+    stroke-width: 6;
+    stroke-linejoin: round;
+}
+
+.blocked__mark {
+    fill: none;
+    stroke: var(--color-caution);
+    stroke-width: 6;
+    stroke-linecap: round;
+}
+
+.blocked__dot {
+    fill: var(--color-caution);
+}
+
+.blocked__reason {
+    margin: 0;
+    padding: 6px 16px;
+    max-width: 90%;
+    border: 2px solid var(--color-caution);
+    border-radius: 999px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: clamp(14px, 4vmin, 20px);
+    font-weight: 600;
+    text-align: center;
+}
+
+.scene__north {
+    fill: var(--color-muted);
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.scene__countdown {
+    fill: var(--level-color);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Declutter-Mode (data-declutter="on" an der Szene): Bei Gelb oder Rot bleibt das warnende Fahrzeug mit
+ * Scheibe und vorhergesagtem Weg stehen, der Hintergrund – Karte, Kreuzung, unkritische Fahrzeuge und
+ * Stau – tritt zurück. Das eigene Symbol bleibt voll sichtbar: Es ist der Bezugspunkt für alles andere,
+ * abgedunkelt wurde das Bild dadurch nur unruhig.
+ */
+#scene[data-declutter="on"] .map,
+#scene[data-declutter="on"] .junction,
+#scene[data-declutter="on"] .object[data-level="none"],
+#scene[data-declutter="on"] .bubble,
+#scene[data-declutter="on"] .jam {
+    opacity: 0.3;
+}
+
+/*
+ * Scheibe unter dem warnenden Fahrzeug: durchscheinend in der Warnfarbe und in einer Ebene unter allen
+ * Symbolen (#focus). Sie führt den Blick an die Stelle, verdeckt dort aber weder Fahrzeug noch Fahrbahn.
+ */
+.prediction__disc {
+    fill: var(--color-caution);
+    fill-opacity: 0.35;
+}
+
+.prediction__disc[data-level="danger"] {
+    fill: var(--color-danger);
+}
+
+.prediction__disc[data-level="info"] {
+    fill: var(--color-emergency);
+}
+
+.prediction__path {
+    fill: none;
+    stroke: var(--color-prediction);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-dasharray: 2 10;
+}
+
+.object {
+    --object-color: var(--color-caution);
+}
+
+.object[data-level="danger"] {
+    --object-color: var(--color-danger);
+}
+
+.object[data-level="info"] {
+    --object-color: var(--color-emergency);
+}
+
+.object[data-level="none"] .object__heading {
+    stroke-width: 2;
+}
+
+/* Unkritisches Fahrzeug: nur zur Übersicht */
+.object[data-level="none"] {
+    --object-color: var(--color-muted);
+}
+
+.object[data-level="none"] .object__plate {
+    stroke-width: 1.5;
+    /* Deckend: Das Fahrzeug liegt über dem eigenen Symbol und über der Karte, nicht durchscheinend dazwischen */
+    fill: var(--color-surface);
+    fill-opacity: 0.92;
+}
+
+/* Sprechblase für weit entfernte Fahrzeuge: Spitze zeigt nach draußen */
+.bubble__body {
+    fill: var(--color-surface);
+    stroke: var(--color-muted);
+    stroke-width: 1.5;
+}
+
+.bubble__tip {
+    fill: var(--color-muted);
+}
+
+.bubble__icon {
+    fill: none;
+    stroke: var(--color-muted);
+    stroke-width: 4.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Fertiges Verkehrszeichen in der Sprechblase (Stau) */
+.bubble__sign {
+    stroke: none;
+}
+
+.jam-sign__triangle {
+    fill: #fff;
+    stroke: #c1121c;
+    stroke-width: 6;
+    stroke-linejoin: round;
+}
+
+.jam-sign__cars {
+    fill: #000;
+    stroke: none;
+}
+
+.jam__wave {
+    fill: none;
+    stroke: var(--color-caution);
+    stroke-opacity: 0.55;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.bubble__text {
+    fill: var(--color-text);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Zusatzinfos aus der CAM */
+.object__speed {
+    fill: var(--object-color);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.object__badge {
+    fill: var(--color-text);
+    font-weight: 800;
+}
+
+.object__badge[data-kind="brake"] {
+    fill: var(--color-danger);
+}
+
+.object__badge[data-kind="gas"] {
+    fill: var(--color-ok);
+}
+
+.object__indicator {
+    fill: var(--color-indicator);
+    animation: blink 0.7s steps(2, jump-none) infinite;
+}
+
+.object__hazard {
+    fill: none;
+    stroke: var(--color-indicator);
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    animation: blink 0.7s steps(2, jump-none) infinite;
+}
+
+.object__plate {
+    fill: none;
+    stroke: var(--object-color);
+    stroke-width: 3;
+}
+
+.object__icon {
+    fill: none;
+    stroke: var(--object-color);
+    stroke-width: 4.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.object__heading {
+    fill: var(--object-color);
+    stroke: var(--object-color);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Breites Fahrzeug kommt in der Einbahnstraße entgegen: Pfeile quer zur Fahrtrichtung, auch bei unkritischen Fahrzeugen auffällig */
+.object__wide {
+    fill: var(--color-caution);
+    stroke: var(--color-caution);
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Gefahr: invertierte Plakette – auch auf Monochrom-Displays eindeutig */
+.object[data-level="danger"] .object__plate {
+    fill: var(--color-danger);
+}
+
+.object[data-level="danger"] .object__icon {
+    stroke: var(--color-background);
+}
+
+/* Auf der gefüllten Gefahr-Plakette alles dunkel, sonst unlesbar */
+.object[data-level="danger"] .object__speed,
+.object[data-level="danger"] .object__badge {
+    fill: var(--color-background);
+}
+
+.object[data-level="danger"] .object__hazard {
+    stroke: var(--color-background);
+}
+
+/* --- Schrägansicht: Hilfslinien und Fahrzeuge als Quader --- */
+.grid__line {
+    fill: none;
+    stroke: var(--color-muted);
+    stroke-width: 1;
+    stroke-opacity: 0.45;
+    stroke-dasharray: 6 6;
+}
+
+.grid__label {
+    fill: var(--color-muted);
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+.cuboid {
+    --cuboid-color: var(--color-muted);
+}
+
+.cuboid[data-level="caution"] {
+    --cuboid-color: var(--color-caution);
+}
+
+.cuboid[data-level="danger"] {
+    --cuboid-color: var(--color-danger);
+}
+
+.cuboid[data-level="info"] {
+    --cuboid-color: var(--color-emergency);
+}
+
+.cuboid__side,
+.cuboid__top {
+    stroke: var(--cuboid-color);
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+}
+
+.cuboid__side {
+    fill: color-mix(in srgb, var(--cuboid-color) 35%, var(--color-surface));
+}
+
+.cuboid__top {
+    fill: color-mix(in srgb, var(--cuboid-color) 60%, var(--color-surface));
+}
+
+/* Umschalter oben links im Lagebild; Randbalken oben bleiben sichtbar */
+.view-toggle {
+    position: absolute;
+    top: 40px;
+    left: 40px;
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0 10px;
+    border: 2px solid var(--color-muted);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--color-surface) 80%, transparent);
+    color: var(--color-text);
+    font: inherit;
+    font-weight: 700;
+}
+
+.view-toggle[aria-pressed="true"] {
+    border-color: var(--color-text);
+    background: var(--color-text);
+    color: var(--color-surface);
+}
+
+.view-toggle:focus-visible {
+    outline: 3px solid var(--color-emergency);
+    outline-offset: 2px;
+}
+
+.edge-bar {
+    fill: var(--color-caution);
+}
+
+.edge-bar[data-level="danger"] {
+    fill: var(--color-danger);
+}
+
+.edge-bar[data-level="danger"],
+body[data-level="danger"] .object[data-level="danger"] {
+    animation: blink 0.5s steps(2, jump-none) infinite;
+}
+
+@keyframes blink {
+    to { opacity: 0.25; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .edge-bar[data-level="danger"],
+    body[data-level="danger"] .object[data-level="danger"],
+    .object__indicator,
+    .object__hazard {
+        animation: none;
+    }
+}
+
+/* --- Hinweiszeile (Blaulicht, DENM) --- */
+/*
+ * Feste Höhe, auch wenn nichts anzuzeigen ist: sonst springt das Lagebild (und die Karte darin)
+ * jedes Mal, wenn eine Ampel oder Meldung auftaucht oder verschwindet. Die Höhe reicht für
+ * einen Signalgeber mit Restzeit und Ankunftsprognose.
+ */
+.infobar {
+    grid-area: infobar;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: var(--gap);
+    height: 6.6em;
+    overflow: hidden;
+    font-size: clamp(13px, 5vmin, 26px);
+    font-weight: 700;
+}
+
+.infobar__item {
+    display: inline-flex;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    align-items: center;
+    gap: 0.3em;
+    padding: 0.15em 0.4em;
+    border-radius: 8px;
+    background: var(--color-surface);
+    color: var(--color-caution);
+    white-space: nowrap;
+}
+
+.infobar__item--emergency {
+    background: var(--color-emergency);
+    color: var(--color-text);
+}
+
+.infobar__icon {
+    width: 1.4em;
+    height: 1.4em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Lange Meldungen mit Auslassungspunkten kürzen statt hart abschneiden */
+.infobar__item > span:last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* --- Verkehrszeichen aus der Karte, rechtsbündig --- */
+/* Eigene Geschwindigkeit: ganz rechts, direkt neben dem Tempolimit-Schild (sofern eines gezeigt wird) */
+.infobar__speed {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+    flex-shrink: 0;
+    line-height: 1;
+    /* Kasten um die eigene Geschwindigkeit, damit sie sich vom runden Tempolimit-Schild absetzt */
+    border: 2px solid var(--color-muted);
+    border-radius: 10px;
+    padding: 0.25em 0.55em;
+    color: var(--color-text);
+}
+
+/* Über dem Limit: gelb, ab 5 km/h darüber rot. Nur die Schrift – der Rahmen bleibt ruhig. */
+.infobar__speed[data-limit="above"] {
+    color: var(--color-caution);
+}
+
+.infobar__speed[data-limit="over"] {
+    color: var(--color-danger);
+}
+
+.infobar__road:not([hidden]) ~ .infobar__speed {
+    margin-left: 0;
+}
+
+.infobar__speed-value {
+    font-size: 2.2em;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+.infobar__speed-unit {
+    font-size: 0.7em;
+    font-weight: 400;
+    color: inherit;
+    opacity: 0.75;
+}
+
+.infobar__road {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.road-sign {
+    width: 3.4em;
+    height: 3.4em;
+}
+
+.road-sign__ring {
+    fill: #fff;
+    stroke: var(--color-danger);
+    stroke-width: 5;
+}
+
+.road-sign__text {
+    fill: #000;
+    font-size: 20px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Die Karte kennt kein Tempolimit: grau mit Fragezeichen, damit es nicht wie ein echtes Schild aussieht */
+.road-sign[data-kind="unknown"] .road-sign__ring,
+.road-sign[data-kind="unlimited"] .road-sign__ring {
+    fill: var(--color-surface);
+    stroke: var(--color-muted);
+}
+
+.road-sign[data-kind="unknown"] .road-sign__text,
+.road-sign[data-kind="unlimited"] .road-sign__text {
+    fill: var(--color-muted);
+}
+
+.road-sign__no-entry {
+    fill: var(--color-danger);
+}
+
+.road-sign__bar {
+    fill: #fff;
+}
+
+/* Radweg (Zeichen 237): blaue Scheibe mit weißem Fahrrad */
+.road-sign__cycle-track {
+    fill: #1d5fbf;
+    stroke: #fff;
+    stroke-width: 1.5;
+}
+
+.road-sign__bicycle {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+
+/* --- Ampel der eigenen Zufahrt --- */
+.infobar__item--light {
+    color: var(--color-text);
+    padding: 0.2em 0.5em;
+    /* Die Ampel behält ihre Breite, Meldungen daneben werden bei Platzmangel gekürzt */
+    flex-shrink: 0;
+}
+
+.light-group {
+    display: inline-flex;
+    /* Platz für den Fußgänger-Punkt rechts am letzten Signalgeber */
+    padding-right: 0.5em;
+    /* oben bündig, auch wenn nur manche Signale eine Restzeit haben */
+    align-items: flex-start;
+    gap: 0.35em;
+}
+
+.light-item {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* Fußgänger queren beim Abbiegen: gelber Punkt an der oberen rechten Ecke des Signalgebers */
+.light__pedestrians {
+    position: absolute;
+    top: 1em;
+    right: -0.55em;
+    width: 1.25em;
+    height: 1.25em;
+}
+
+.light__pedestrians-disc {
+    fill: var(--color-caution);
+    stroke: var(--color-background);
+    stroke-width: 1.5;
+}
+
+.light__pedestrians-figure {
+    fill: none;
+    stroke: var(--color-background);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Restzeit in Sekunden; ohne Angabe der Anlage bleibt die Zeile leer und nimmt keinen Platz ein */
+.light__time {
+    font-size: 0.8em;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+}
+
+.light__time:empty,
+.light__verdict:empty {
+    display: none;
+}
+
+/* Prognose bei unveränderter Geschwindigkeit: Haken = bei Ankunft Grün, Kreuz = bei Ankunft Rot */
+.light__verdict {
+    font-size: 0.9em;
+    font-weight: 800;
+    line-height: 1.1;
+}
+
+.light__verdict[data-verdict="go"] {
+    color: var(--color-ok);
+}
+
+.light__verdict[data-verdict="stop"] {
+    color: var(--color-danger);
+}
+
+.light {
+    height: 4em;
+    aspect-ratio: 24 / 70;
+}
+
+.light__arrow {
+    fill: none;
+    stroke: var(--color-text);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.light__housing {
+    fill: #000;
+    stroke: var(--color-muted);
+    stroke-width: 1.5;
+}
+
+.light__lamp {
+    fill: #2a3038;
+}
+
+.light__lamp--red[data-lit] {
+    fill: var(--color-danger);
+}
+
+.light__lamp--amber[data-lit] {
+    fill: var(--color-caution);
+}
+
+.light__lamp--green[data-lit] {
+    fill: var(--color-ok);
+}
+
+/*
+ * Bedingt verträgliches Grün (Vorrang beachten): gestrichelter Ring um die grüne Lampe. Dasselbe
+ * Zeichen wie die gestrichelte Linie in der Kreuzungssicht, und ohne Farbe lesbar. Nicht am Gehäuse,
+ * denn dort heißt gestrichelt "unbekannt oder aus".
+ */
+.light__permissive {
+    fill: none;
+    stroke: var(--color-ok);
+    stroke-width: 1.5;
+    stroke-dasharray: 2.4 2;
+    stroke-linecap: butt;
+}
+
+/* Zustand unbekannt oder Anlage aus: Gehäuse gestrichelt */
+.light[data-state="unavailable"] .light__housing,
+.light[data-state="dark"] .light__housing {
+    stroke-dasharray: 3 2;
+}
+
+.light[data-blink] .light__lamp[data-lit] {
+    animation: blink 1s steps(2, jump-none) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .light[data-blink] .light__lamp[data-lit] {
+        animation: none;
+    }
+}
+
+/* --- Detaillisten (nur quer) --- */
+.list {
+    background: var(--color-surface);
+    border-radius: 10px;
+    padding: var(--gap);
+    overflow: hidden;
+    min-height: 0;
+}
+
+.list h2 {
+    margin: 0 0 0.3em;
+    font-size: clamp(12px, 2.6vmin, 20px);
+    color: var(--color-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+}
+
+.list__items {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: clamp(12px, 3vmin, 22px);
+}
+
+.list__items li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5em;
+    padding: 0.15em 0;
+    border-bottom: 1px solid #262c35;
+}
+
+.list__items li[data-level="caution"] {
+    color: var(--color-caution);
+}
+
+.list__items li[data-level="danger"] {
+    color: var(--color-danger);
+    font-weight: 700;
+}
+
+.list__items .list__empty {
+    color: var(--color-muted);
+}
+
+/* --- Statuszeile --- */
+.status {
+    grid-area: status;
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--gap) * 1.5);
+    font-size: clamp(11px, 3.4vmin, 18px);
+}
+
+.status__item[data-state="offline"] {
+    color: var(--color-danger);
+}
+
+.status__item[data-state="online"] {
+    color: var(--color-ok);
+}
+
+/* In der App stehen Verbindung und Positionsquelle in der Kopfleiste: nur die Zähler bleiben, rechts */
+body[data-bridge] .status__item--redundant {
+    display: none;
+}
+
+body[data-bridge] .status {
+    justify-content: flex-end;
+}
+
+.status__heading {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    color: var(--color-muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.status__compass {
+    width: 1.5em;
+    height: 1.5em;
+}
+
+.status__compass circle {
+    fill: none;
+    stroke: var(--color-muted);
+    stroke-width: 1.5;
+}
+
+.status__compass-north {
+    fill: var(--color-danger);
+}
+
+.status__compass-south {
+    fill: var(--color-muted);
+}
+
+.status__item--muted {
+    color: var(--color-muted);
+    margin-left: auto;
+}
+
+/* --- Einstellungen im Browser am Pi (Touchscreen): große Flächen, Zeiger sichtbar --- */
+.status__button {
+    font: inherit;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 1px solid var(--color-muted);
+    border-radius: 8px;
+    padding: 0.2em 0.6em;
+    cursor: pointer;
+}
+
+.settings {
+    width: min(92vw, 30em);
+    max-height: 92vh;
+    color: var(--color-text);
+    background: var(--color-surface);
+    border: 2px solid var(--color-muted);
+    border-radius: 12px;
+    padding: 1em;
+    font-size: clamp(15px, 4.2vmin, 22px);
+    cursor: auto;
+    touch-action: manipulation;
+}
+
+.settings::backdrop {
+    background: rgb(0 0 0 / 60%);
+}
+
+.settings h2 {
+    margin: 0 0 0.4em;
+    font-size: 1.2em;
+}
+
+.settings fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    margin: 0 0 0.6em;
+    padding: 0.4em 0.6em 0.6em;
+    border: 1px solid var(--color-muted);
+    border-radius: 8px;
+}
+
+.settings legend {
+    color: var(--color-muted);
+    font-size: 0.8em;
+    padding: 0 0.3em;
+}
+
+/* Mindestens 44 px hoch: mit dem Finger treffbar */
+.settings label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+    min-height: 44px;
+    padding: 0 0.7em;
+    border-radius: 8px;
+    background: var(--color-background);
+}
+
+.settings input {
+    width: 1.3em;
+    height: 1.3em;
+    accent-color: var(--color-ok);
+}
+
+.settings__close {
+    font: inherit;
+    min-height: 44px;
+    padding: 0 1.2em;
+    color: var(--color-background);
+    background: var(--color-ok);
+    border: 0;
+    border-radius: 8px;
+}
+
+.settings__status {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.9em;
+}
+
+.settings__status[data-open="true"] {
+    color: var(--color-ok);
+}
+
+.settings__action {
+    font: inherit;
+    min-height: 44px;
+    padding: 0 0.9em;
+    color: var(--color-text);
+    background: var(--color-background);
+    border: 1px solid var(--color-muted);
+    border-radius: 8px;
+}
+
+.settings__action:disabled {
+    opacity: 0.4;
+}
+
+.settings__action--danger[data-armed] {
+    color: var(--color-background);
+    background: var(--color-danger);
+    border-color: var(--color-danger);
+}
+
+/* Querformat (Display am Pi): Abschnitte nebeneinander, damit das Menü ohne Scrollen auf 480 px Höhe passt */
+@media (orientation: landscape) and (min-width: 700px) {
+    .settings {
+        width: min(96vw, 46em);
+        padding: 0.7em;
+        font-size: clamp(14px, 3.8vmin, 20px);
+    }
+
+    .settings form {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0 0.6em;
+    }
+
+    .settings fieldset {
+        align-items: flex-start;
+        margin-bottom: 0.4em;
+    }
+
+    /* Überschrift und "Schließen" teilen sich die erste Zeile */
+    .settings h2 {
+        grid-area: 1 / 1;
+        align-self: center;
+    }
+
+    .settings__close {
+        grid-area: 1 / 2;
+        justify-self: end;
+        margin-bottom: 0.4em;
+    }
+
+    .settings fieldset:first-of-type {
+        grid-column: 1 / -1;
+    }
+
+    /* Bluetooth allein über die ganze Breite; mit eingerichteter Simulation teilen sich beide die Zeile */
+    .settings #pairing:not(:has(~ #simulation:not([hidden]))) {
+        grid-column: 1 / -1;
+    }
+}
+
+/* --- Simulation --- */
+.simulation-banner {
+    position: fixed;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    margin: 0;
+    padding: 0.15em 0.9em;
+    max-width: 90vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #000;
+    background: var(--color-caution);
+    border-radius: 0 0 8px 8px;
+    font-size: clamp(13px, 3.4vmin, 18px);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.settings__select {
+    flex: 1 1 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 0.6em;
+    font: inherit;
+    color: var(--color-text);
+    background: var(--color-background);
+    border: 1px solid var(--color-muted);
+    border-radius: 8px;
+}
+
+.settings__status[data-error="true"] {
+    color: var(--color-danger);
+}
+
+/* Auswahl neben ihrer Beschriftung statt über die ganze Breite */
+.settings__select--inline {
+    flex: 0 1 auto;
+    min-height: 36px;
+}

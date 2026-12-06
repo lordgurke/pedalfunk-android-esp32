@@ -1,0 +1,39 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+# Karten-Verteilung (docs/karten-verteilung.md): Die App bestellt Regionskarten, der Lade-Dienst holt sie vom
+# Kartenserver, sobald der Pi Netz hat. its-rx liest das Verzeichnis im Betrieb neu ein.
+- name: Karten-Lade-Dienst einrichten
+  when: its_pi_map_download_enabled | bool
+  block:
+    - name: Kartenverzeichnis und Auftragsverzeichnis anlegen
+      ansible.builtin.command: systemd-tmpfiles --create /usr/lib/tmpfiles.d/its-maps.conf
+      args:
+        creates: /var/lib/its-maps/order
+      notify: Dienst its-rx neu starten
+
+    - name: Auftragsannahme und Wiederholung des Lade-Dienstes aktivieren
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+        daemon_reload: true
+      loop:
+        - its-map-loader.path
+        - its-map-loader.timer
+      ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Karten-Lade-Dienst abschalten
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    enabled: false
+    state: stopped
+  loop:
+    - its-map-loader.path
+    - its-map-loader.timer
+  when: not (its_pi_map_download_enabled | bool)
+  register: its_pi_map_loader_stop
+  failed_when:
+    - its_pi_map_loader_stop is failed
+    - "'Could not find the requested service' not in (its_pi_map_loader_stop.msg | default(''))"

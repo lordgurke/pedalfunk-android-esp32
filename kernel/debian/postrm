@@ -1,0 +1,14 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+set -e
+
+boot_dir="/boot/firmware/its"
+
+# Die Dateien unter /boot/firmware/its/ hat postinst kopiert – dpkg kennt sie nicht
+if [ "$1" = "remove" ] || [ "$1" = "purge" ]; then
+    rm -rf "${boot_dir}"
+fi
+
+exit 0

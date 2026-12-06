@@ -1,0 +1,4 @@
+# /etc/udev/rules.d/90-its-disable-touch.rules
+# Touchscreens für libinput (cage/Wayland) ausblenden – die Anzeige ist rein passiv.
+# Tastatur/Maus bleiben nutzbar. Aktivieren: sudo udevadm control --reload && sudo udevadm trigger
+ACTION=="add|change", KERNEL=="event*", ENV{ID_INPUT_TOUCHSCREEN}=="1", ENV{LIBINPUT_IGNORE_DEVICE}="1"

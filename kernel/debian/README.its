@@ -1,0 +1,49 @@
+linux-image-its-rpi5 – Raspberry-Pi-5-Kernel für ITS-G5-Empfang
+==============================================================
+
+Inhalt
+------
+- /usr/lib/linux-image-its-rpi5/boot/   Kernel (kernel_2712.img), DTBs, Overlays – wird bei der
+                                        Installation nach /boot/firmware/its/ kopiert (FAT-Partition,
+                                        dort kann dpkg nicht selbst aktualisieren)
+- /usr/lib/modules/<release>/           Module (release z.B. 6.18.53-v8-16k-its+;
+                                        das '+' markiert den gepatchten Quellbaum)
+- /usr/lib/firmware/updates/<release>/  regulatory.db(.p7s), mit eigenem Schlüssel signiert,
+                                        wird nur von diesem Kernel geladen
+
+Der Stock-Kernel von Pi OS bleibt unverändert. Aktiv wird dieser Kernel nur über os_prefix=its/.
+
+Vorbereitung
+------------
+Die Regdomain muss DE sein, sonst sind die ITS-Kanäle gesperrt.
+In /boot/firmware/its/cmdline.txt muss stehen: cfg80211.ieee80211_regdom=DE
+(raspi-config -> Localisation -> WLAN Country setzt das in der Stock-cmdline.txt;
+die Kopie unter its/ wird bei der Installation einmalig angelegt.)
+
+Einmalig testen (tryboot)
+-------------------------
+  sudo cp /boot/firmware/config.txt /boot/firmware/tryboot.txt
+  printf '\n[all]\nos_prefix=its/\n' | sudo tee -a /boot/firmware/tryboot.txt
+  sudo reboot '0 tryboot'
+
+Der nächste normale Reboot startet wieder den Stock-Kernel.
+
+Prüfen
+------
+  uname -r                                   # ...-v8-16k-its+
+  iw reg get                                 # country DE, Regel 5875 - 5925
+  dmesg | grep -i regulatory                 # "loaded regulatory.db" ohne Signaturfehler
+  iw phy <phy> channels | grep -A1 5900      # nicht "disabled"
+  sudo its-ocb-setup its0 5900               # its0 = ath9k-Karte (udev-Regel aus its-rx)
+
+Dauerhaft aktivieren / zurück
+-----------------------------
+  printf '\n[all]\nos_prefix=its/\n' | sudo tee -a /boot/firmware/config.txt
+Zurück: die Zeile os_prefix=its/ aus /boot/firmware/config.txt entfernen und neu booten.
+
+Hinweise
+--------
+- Der eigene Regdb-Eintrag begrenzt 5875-5925 MHz auf 0 dBm. Gedacht ist er nur für den Empfang.
+- Kernel-Updates von Pi OS betreffen dieses Paket nicht. Sicherheitsupdates bekommt es nur
+  durch einen Neubau (docker compose run --rm build-kernel).
+- Build-Stand (Commits, Patch-Prüfsummen): /usr/share/doc/linux-image-its-rpi5/build-info

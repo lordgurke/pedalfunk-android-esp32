@@ -1,0 +1,373 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+menu "Pedalfunk"
+
+    config PEDALFUNK_FREQUENCY_MHZ
+        int "Empfangsfrequenz [MHz]"
+        range 5725 5925
+        default 5900
+        help
+            ITS-G5-Kontrollkanal G5-CCH: 5900 MHz. Andere Werte nur für den Labortest im SRD-Band
+            (tools/rf-test/esp-test.sh); im Betrieb immer 5900.
+
+    config PEDALFUNK_TEST_FREQUENCY_MHZ
+        int "Frequenz des TX-Testmodus [MHz]"
+        range 5820 5850
+        default 5825
+        help
+            Auf diese Frequenz schaltet der TX-Testmodus um (docs/senden.md). Sie liegt im SRD-Band
+            5725 bis 5875 MHz, wo mit 25 mW EIRP gesendet werden darf – anders als auf dem ITS-Kanal
+            des Normalbetriebs.
+
+            5825 MHz ist Kanal 165 und damit eine Frequenz, die der Treiber als WLAN-Kanal kennt.
+            Nur so sendet er auch; über phy_change_channel bleibt der Sender stumm.
+
+    config PEDALFUNK_TX_ENABLED
+        bool "Senden einbauen (nur im TX-Testmodus, nur im SRD-Band)"
+        default n
+        depends on PEDALFUNK_TEST_FREQUENCY_MHZ >= 5820 && PEDALFUNK_TEST_FREQUENCY_MHZ <= 5850
+        help
+            Baut den Sendeteil ein (firmware/esp32c5/tx). Gesendet wird ausschließlich im
+            TX-Testmodus, und die Abhängigkeit ist die Sperre: Dessen Frequenz muss zwischen 5820
+            und 5850 MHz liegen. Das ist im SRD-Band, über dem Band der Mauterfassung (bis
+            5815 MHz) und unter dem ITS-Band (ab 5855 MHz). Siehe docs/senden.md.
+
+            Die Frequenz des Normalbetriebs ist davon unberührt – sie darf und soll der ITS-Kanal
+            sein. Dort lehnt radio_tx_submit() jeden Rahmen ab, unabhängig davon, was das Smartphone
+            schickt.
+
+            Auch mit dieser Option gesendet wird nur, was das Smartphone schickt, und nur nach
+            ausdrücklicher Freigabe.
+
+    config PEDALFUNK_TX_POWER_QDBM
+        int "Sendeleistung [Viertel-dBm]"
+        range 8 32
+        default 8
+        depends on PEDALFUNK_TX_ENABLED
+        help
+            8 = 2 dBm, der kleinste Wert, den esp_wifi_set_max_tx_power annimmt. Mit der
+            Platinenantenne sind das rund 4 dBm EIRP und damit etwa 10 dB unter dem Grenzwert des
+            SRD-Bandes (25 mW EIRP). Die Obergrenze 32 (8 dBm) ist absichtlich niedrig: Für Tests
+            reicht die kleinste Leistung über mehr als 100 m.
+
+    config PEDALFUNK_TX_DIAGNOSE_NO_11P
+        bool "Diagnose: ohne 802.11p senden"
+        default n
+        depends on PEDALFUNK_TX_ENABLED
+        help
+            Nur zur Fehlersuche (docs/senden.md, Befund 2026-11-08): Statt der undokumentierten
+            11p-Umschaltung wird ein gewöhnlicher 20-MHz-Kanal gesetzt, abgeleitet aus
+            PEDALFUNK_FREQUENCY_MHZ. Damit lässt sich trennen, ob das Senden am 11p-Modus liegt
+            oder am Sendeweg überhaupt.
+
+            Der Empfang läuft dann ebenfalls im gewöhnlichen Modus und versteht kein ITS-G5 mehr.
+            Für den Betrieb unbrauchbar.
+
+    config PEDALFUNK_TX_DIAGNOSE_AP
+        bool "Diagnose: im Access-Point-Modus senden"
+        default n
+        depends on PEDALFUNK_TX_ENABLED
+        help
+            Nur zur Fehlersuche (docs/senden.md): Station-Modus statt Access-Point. Ein Access Point
+            sendet von sich aus Beacons – sieht man die im Spektrum, arbeitet der Sendeweg
+            grundsätzlich, und die Ursache lag am Station-Modus ohne Verbindung.
+
+            Für den Betrieb unbrauchbar: Unaufgefordertes Senden ist ausdrücklich nicht gewollt.
+
+    config PEDALFUNK_TX_DIAGNOSE_CHANNEL
+        int "Diagnose: auf diesem 5-GHz-Kanal senden (0 = aus der Frequenz)"
+        range 0 177
+        default 0
+        depends on PEDALFUNK_TX_DIAGNOSE_AP
+        help
+            Nur zur Fehlersuche (docs/senden.md): Sendet auf einem gewöhnlichen WLAN-Kanal statt im
+            SRD-Band. Mit 36 (5180 MHz) muss ein Notebook die Diagnose-SSID im Scan sehen – damit
+            lässt sich klären, ob der ESP überhaupt senden kann.
+
+            Für den Betrieb unbrauchbar: 5180 MHz ist kein Band, in dem Pedalfunk arbeitet.
+
+    config PEDALFUNK_TX_DIAGNOSE_RFTEST
+        bool "Diagnose: RF-Testmodus der PHY statt des WLAN-Stacks"
+        default n
+        depends on PEDALFUNK_TX_ENABLED
+        help
+            Nur zur Fehlersuche und für Messungen (docs/senden.md): Espressifs Schnittstelle für
+            Zertifizierungsmessungen sendet ein definiertes Signal, ohne den WLAN-Stack. Damit lässt
+            sich klären, ob die Hardware auf 5825 MHz überhaupt senden kann, und die Leistung über
+            einen Backoff in Schritten von 0,25 dB stellen.
+
+            Diese Firmware umgeht die Grenzprüfung aus tx_limits.c – die PHY sendet selbst. Keine
+            Betriebsfirmware.
+
+    config PEDALFUNK_TX_RFTEST_CHANNEL
+        int "RF-Test: Kanal"
+        range 1 177
+        default 165
+        depends on PEDALFUNK_TX_DIAGNOSE_RFTEST
+        help
+            165 ist 5825 MHz, 36 ist 5180 MHz (dort sendet der Chip nachweislich).
+
+    config PEDALFUNK_TX_RFTEST_BACKOFF
+        int "RF-Test: Leistungsabsenkung [Viertel-dB]"
+        range 0 120
+        default 72
+        depends on PEDALFUNK_TX_DIAGNOSE_RFTEST
+        help
+            72 sind 18 dB unter der Vollleistung, bei rund 20 dBm also etwa 2 dBm – wie die
+            Betriebseinstellung. Für die Monotonie-Messung in Stufen verändern.
+
+    config PEDALFUNK_TX_RFTEST_SECONDS
+        int "RF-Test: Dauer der Sendung [s]"
+        range 1 120
+        default 30
+        depends on PEDALFUNK_TX_DIAGNOSE_RFTEST
+        help
+            Danach wird die Sendung beendet. Begrenzt, damit das Gerät nicht dauerhaft sendet.
+
+    config PEDALFUNK_TX_RFTEST_SWEEP
+        bool "RF-Test: Werte von rftest_config durchprobieren"
+        default n
+        depends on PEDALFUNK_TX_DIAGNOSE_RFTEST
+        help
+            Sendet mit jedem Wert des undokumentierten conf-Bytes gleich lang, mit Pausen dazwischen.
+            In der Aufnahme ist am Zeitpunkt ablesbar, welcher Wert gesendet hat.
+
+    config PEDALFUNK_TX_RFTEST_SWEEP_FROM
+        int "RF-Test: erster conf-Wert"
+        range 0 255
+        default 0
+        depends on PEDALFUNK_TX_RFTEST_SWEEP
+
+    config PEDALFUNK_TX_RFTEST_SWEEP_TO
+        int "RF-Test: letzter conf-Wert"
+        range 0 255
+        default 7
+        depends on PEDALFUNK_TX_RFTEST_SWEEP
+
+    config PEDALFUNK_TX_TXCAL_DEBUG
+        bool "Diagnose: Kalibrier-Debugmodus der PHY vor dem Senden einschalten"
+        default n
+        depends on PEDALFUNK_TX_ENABLED
+        help
+            Nur zur Fehlersuche (docs/senden.md): phy_txcal_debuge_mode_new() ist der Aufruf, der
+            im Trägertest den Unterschied zwischen stummer und sendender Kette macht. Geprüft wird,
+            ob er den Sendepfad auch für Rahmen freischaltet.
+
+            Wirkt er, ist die Sendeleistung zunächst unbekannt – die MAC-Kontrolle über den
+            Sendepfad ist dann abgeschaltet und esp_wifi_set_max_tx_power() gilt womöglich nicht
+            mehr. Erst messen, dann über die Luft senden.
+
+    config PEDALFUNK_TX_TXCAL_PER_FRAME
+        bool "Diagnose: Debugmodus vor jedem Rahmen erneut setzen"
+        default n
+        depends on PEDALFUNK_TX_TXCAL_DEBUG
+        help
+            Falls der Treiber den Modus zwischen zwei Rahmen zurücknimmt. Kostet Zeit je Rahmen,
+            deshalb getrennt schaltbar.
+
+    config PEDALFUNK_TONE_TEST
+        bool "Diagnose: Trägertest über den Testtongenerator der PHY"
+        default n
+        depends on PEDALFUNK_TX_ENABLED
+        help
+            Nur zur Fehlersuche (docs/senden.md): Der Tongenerator der PHY arbeitet unterhalb des
+            Treibers und ohne Kanalraster – die Frequenz kommt über phy_set_chanfreq() in MHz vom
+            Oszillator. Gemessen wird mit dem Leistungsdetektor im Chip, auf zwei Frequenzen, die
+            nachweislich senden, und auf der Zielfrequenz. Damit ist die letzte offene Frage
+            beantwortbar: kann die Hardware das Band senden, oder will nur der Treiber nicht?
+
+            Die Firmware tut nichts anderes – kein Empfang, kein USB-Protokoll, Konsole auf USB.
+            Keine Betriebsfirmware; tx_limits.c greift nicht, weil die PHY selbst sendet.
+
+    config PEDALFUNK_TONE_CHANFREQ_MODE
+        int "Trägertest: Modus von phy_set_chanfreq"
+        range 0 1
+        default 0
+        depends on PEDALFUNK_TONE_TEST
+        help
+            Zweites Argument der Funktion. Laut ESPARGOS/esp-sdr wählt es den PHY-Zweig: 0 für 11
+            bis 23 MHz Bandbreite, 1 für 24 bis 48 MHz. Für einen Träger sollte es gleich sein.
+
+    config PEDALFUNK_TONE_SWEEP
+        bool "Trägertest: Stellbereich durchfahren statt der drei Abschnitte"
+        default n
+        depends on PEDALFUNK_TONE_TEST
+        help
+            Messung A aus docs/senden.md: dieselbe Kette auf der Zielfrequenz, aber mit mehreren
+            Backoff-Werten, jeder mit eigenem Träger- und Stillefenster. Das Ergebnis muss über den
+            Stellbereich monoton fallen, sonst wird die Leistung auf diesem Weg nicht geregelt.
+
+    config PEDALFUNK_TONE_CARRIER_SECONDS
+        int "Trägertest: Dauerträger je Frequenz [s], 0 = aus"
+        range 0 30
+        default 0
+        depends on PEDALFUNK_TONE_TEST
+        help
+            Gegenprobe für den HackRF: ein unmodulierter Dauerträger je Frequenz. Die Messreihe
+            selbst braucht das nicht – sie schaltet den Ton je Messpunkt nur für Mikrosekunden ein.
+
+            **Nur mit Dämpfungsglied oder in abgeschirmter Umgebung.** Die Leistungsstellung der
+            PHY ist auf diesem Weg ungeprüft, die abgestrahlte Leistung also unbekannt. Deshalb die
+            Obergrenze von 30 s und die Vorgabe 0.
+
+    config PEDALFUNK_TONE_CARRIER_BACKOFF
+        int "Trägertest: Leistungsabsenkung des Dauerträgers [Viertel-dB]"
+        range 0 120
+        default 72
+        depends on PEDALFUNK_TONE_TEST
+        help
+            Wie bei der Zertifizierungsschnittstelle: 72 sind 18 dB unter der Vollleistung. Mit
+            diesem Wert war das Signal auf Kanal 6 mit dem HackRF gut messbar.
+
+    config PEDALFUNK_TX_COUNTRY
+        string "Länderkennung für den Treiber"
+        default "01"
+        depends on PEDALFUNK_TX_ENABLED
+        help
+            Zwei Zeichen für esp_wifi_set_country. "01" ist die neutrale Kennung; sie kennt
+            5725–5875 MHz nicht als WLAN-Band, weil es in Europa keines ist. "US" kennt dort
+            U-NII-3 und erlaubt Kanal 165.
+
+            Das ist ein Schalter für den Treiber und keine Aussage über den Standort: Gesendet wird
+            hier nicht als WLAN, sondern als SRD, und dort gilt für 5725–5875 MHz eine
+            Allgemeinzuteilung mit 25 mW EIRP – weit über unseren 2 dBm. Die Grenzen, die wirklich
+            gelten, erzwingt tx_limits.c.
+
+    config PEDALFUNK_TX_COUNTRY_AUTO
+        bool "Länderkennung: Tabelle des Landes statt eigener Kanalliste"
+        default n
+        depends on PEDALFUNK_TX_ENABLED
+        help
+            Mit WIFI_COUNTRY_POLICY_AUTO gilt die Kanaltabelle der Länderkennung. Ohne diese Option
+            gilt WIFI_COUNTRY_POLICY_MANUAL und damit nur die Bitmaske des eigenen Kanals.
+
+    config PEDALFUNK_TX_BAND_MODE_5G
+        bool "Treiber auf reines 5-GHz-Band stellen"
+        default n
+        depends on PEDALFUNK_TX_ENABLED
+        help
+            Setzt esp_wifi_set_band_mode(WIFI_BAND_MODE_5G_ONLY), dazu 802.11a als Protokoll und
+            20 MHz Bandbreite. Im gemischten Band nimmt der Treiber laut Doku weder Protokoll noch
+            Bandbreite an – ein Verdacht, der zu allen Messungen passt: Der Empfang läuft über
+            Promiscuous an der Bandlogik vorbei, der Sender hängt am Treiber.
+
+            Siehe https://github.com/orgs/esphome/discussions/3861 – dort lief ESP-NOW damit auf
+            Kanal 36 zwischen zwei C5.
+
+    config PEDALFUNK_TX_DIAGNOSE_NO_RESTORE
+        bool "Diagnose: den Empfang nach dem Start nicht wiederherstellen"
+        default n
+        depends on PEDALFUNK_TX_BAND_MODE_5G
+        help
+            Nur zur Fehlersuche (docs/senden.md): Lässt radio_restore_receive() nach dem Bandwechsel
+            weg. Damit ist zu trennen, ob der Access Point am Bandwechsel scheitert oder erst an der
+            Folge aus Promiscuous und phy_change_channel. Ohne diesen Aufruf empfängt der ESP nicht.
+
+    config PEDALFUNK_TX_DIAGNOSE_CHANFREQ
+        bool "Diagnose: Frequenz über phy_set_chanfreq, Sendepfad einschalten"
+        default n
+        depends on PEDALFUNK_TX_ENABLED
+        help
+            Nur zur Fehlersuche (docs/senden.md): phy_change_channel stellt nachweislich nur den
+            Empfänger um. ESPARGOS/esp-sdr nutzt für den C5 stattdessen phy_set_chanfreq, die die
+            Frequenz direkt in MHz nimmt, und schaltet den Sender mit phy_pbus_xpd_tx_off ab. Hier
+            wird das Gegenstück phy_pbus_xpd_tx_on aufgerufen.
+
+    config PEDALFUNK_TX_DIAGNOSE_PLAIN_CHANNEL
+        bool "Diagnose: Zielfrequenz über esp_wifi_set_channel statt phy_change_channel"
+        default n
+        depends on PEDALFUNK_TX_ENABLED
+        help
+            Nur zur Fehlersuche (docs/senden.md): Kanal 165 ist 5825 MHz, also genau die
+            Testfrequenz. Statt der undokumentierten Umstellung per phy_change_channel wird der
+            reguläre Weg genommen, phy_11p_set bleibt aber aktiv.
+
+            Hintergrund: phy_change_channel stellt nachweislich nur den Empfänger um, nicht den
+            Sender. Arbeitet esp_wifi_set_channel mit 11p zusammen, braucht es sie gar nicht.
+
+    config PEDALFUNK_PHY_11P_ARG
+        int "Zweiter Parameter von phy_11p_set (undokumentiert)"
+        range 0 3
+        default 0
+        help
+            phy_11p_set(1, <dieser Wert>). Die Bedeutung ist unbekannt; 0 ist der Wert, mit dem
+            OpenTrafficMap arbeitet und mit dem der Empfang belegt ist. Andere Werte nur zur
+            Fehlersuche: Mit 0 sendet der ESP nicht (docs/senden.md, Befund 2026-11-08).
+
+    config PEDALFUNK_TX_DIAGNOSE_RATE_MBIT
+        int "Diagnose: feste Datenrate [Mbit/s bei 20 MHz], 0 = Wahl des Treibers"
+        range 0 54
+        default 0
+        depends on PEDALFUNK_TX_ENABLED
+        help
+            6, 9, 12, 18, 24, 36, 48 oder 54; alles andere außer 0 wird wie 6 behandelt. Mit 11p
+            geht die halbe Rate über die Luft. Nur zur Fehlersuche (docs/senden.md): ob der
+            11p-Sendezweig von der Rate abhängt.
+
+    config PEDALFUNK_TX_MIN_OFF_MS
+        int "Mindestabstand zwischen zwei Sendungen [ms]"
+        range 25 10000
+        default 100
+        depends on PEDALFUNK_TX_ENABLED
+        help
+            Toff nach EN 302 571, Abschnitt 4.2.10. Die Norm verlangt mindestens 25 ms; 100 ms
+            entspricht der Obergrenze von 10 CAM je Sekunde.
+
+    config PEDALFUNK_TX_MAX_DUTY_PERMILLE
+        int "Höchster Duty Cycle [Promille]"
+        range 1 30
+        default 30
+        depends on PEDALFUNK_TX_ENABLED
+        help
+            Anteil der Sendezeit an einer Sekunde. Die Norm erlaubt 3 %, also 30 Promille. Eine CAM
+            mit 10 Hz braucht davon rund ein Zehntel.
+
+    config PEDALFUNK_PHY_REAPPLY_S
+        int "802.11p-Einstellung erneuern alle [s]"
+        range 0 3600
+        default 30
+        help
+            Setzt die undokumentierte 802.11p-Einstellung der PHY regelmäßig erneut. Vorsorge gegen einen
+            tauben Funk, wie er im Labortest einmal bis zum Neustart auftrat. 0 = aus.
+
+    config PEDALFUNK_QUEUE_LENGTH
+        int "Warteschlange zum USB [Frames]"
+        range 8 512
+        default 64
+        help
+            Frames, die auf das USB warten dürfen. Was darüber hinaus kommt, wird verworfen und im
+            Status gezählt (Warteschlange voll).
+
+    config PEDALFUNK_USB_TX_BUFFER
+        int "Sendepuffer des USB-Treibers [Byte]"
+        range 2560 32768
+        default 8192
+        help
+            Muss mindestens einen kodierten Datensatz fassen (rund 2430 Byte).
+
+    config PEDALFUNK_LED_ENABLED
+        bool "Status-LED verwenden"
+        default y
+        help
+            RGB-LED in WS2812-Bauform: grün, wenn der Funk empfangsbereit ist, sonst gelb. Aus, wenn
+            das Board keine hat.
+
+    config PEDALFUNK_LED_GPIO
+        int "GPIO der Status-LED"
+        depends on PEDALFUNK_LED_ENABLED
+        range 0 30
+        default 27
+        help
+            Beim verbauten Modul XH-C5E steht "RGB@IO27" im Siebdruck.
+
+    config PEDALFUNK_LED_BRIGHTNESS
+        int "Helligkeit der Status-LED [0-255]"
+        depends on PEDALFUNK_LED_ENABLED
+        range 1 255
+        default 6
+        help
+            WS2812 sind grell; am Lenker reicht ein Bruchteil. 24 blendete im Test noch, 6 ist gut
+            ablesbar. Gilt für alle Farben gleich. Unter etwa 4 verliert Gelb seinen Grünanteil.
+
+endmenu

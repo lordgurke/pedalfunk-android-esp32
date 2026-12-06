@@ -1,0 +1,18 @@
+Pedalfunk (cits-bicycle)
+Copyright 2026 Max Grobecker und Pedalfunk-Mitwirkende
+
+Lizenziert unter der Apache License, Version 2.0 (siehe LICENSE).
+
+Ausnahmen in diesem Repository – Änderungen an fremden Werken, die deren Lizenz behalten:
+
+  kernel/patches/   Patches für den Linux-Kernel (GPL-2.0-only)
+  kernel/regdb/     Patch für wireless-regdb (ISC)
+
+Nicht Teil dieses Repositorys, aber in Auslieferungen enthalten oder von ihnen verwendet
+(Übersicht: docs/lizenzen.md):
+
+  Vanetza (https://github.com/riebl/vanetza), LGPL-3.0 – statisch in its-rx, its-sim und der
+    nativen Bibliothek der Android-App gelinkt
+  In der nativen Bibliothek der Android-App außerdem statisch gelinkt: asn1c-Laufzeit
+    (BSD-2-Clause), Boost (BSL-1.0), GeographicLib (MIT), OpenSSL (Apache-2.0)
+  Kartendaten © OpenStreetMap-Mitwirkende, Open Database License (ODbL)

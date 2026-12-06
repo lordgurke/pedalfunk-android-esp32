@@ -1,0 +1,8 @@
+# /etc/chrony/conf.d/gnss.conf – Systemzeit per GNSS disziplinieren (im Einsatz meist kein Internet)
+# Ohne PPS (USB-Stick): Genauigkeit einige Millisekunden – reicht für its-rx
+refclock SHM 0 refid GNSS precision 1e-1 offset 0.0 delay 0.2
+makestep 1 3
+
+# Mit PPS an GPIO18 stattdessen:
+#refclock SHM 0 refid GNSS precision 1e-1 offset 0.1 delay 0.2 noselect
+#refclock PPS /dev/pps0 lock GNSS refid PPS precision 1e-7 prefer

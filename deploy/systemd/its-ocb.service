@@ -1,0 +1,18 @@
+[Unit]
+Description=ITS-G5 OCB-Interface für den Empfang einrichten
+# Startet, sobald die ath9k-Karte als its0 auftaucht (udev-Regel 70-its-ocb.rules).
+# Ohne Karte läuft der Dienst gar nicht – nichts wartet beim Booten.
+BindsTo=sys-subsystem-net-devices-its0.device
+After=sys-subsystem-net-devices-its0.device NetworkManager.service
+# Nicht für das veth-Paar der MQTT-Brücke (its-mqtt-bridge.service), das ebenfalls its0 heißt
+ConditionPathExists=/sys/class/net/its0/phy80211
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=ITS_INTERFACE=its0 ITS_FREQUENCY=5900
+EnvironmentFile=-/etc/default/its-ocb
+ExecStart=/usr/bin/its-ocb-setup
+
+[Install]
+WantedBy=sys-subsystem-net-devices-its0.device

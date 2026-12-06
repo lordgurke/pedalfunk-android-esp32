@@ -1,0 +1,456 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+# Build und Bench-Test von its-rx
+#
+#   docker compose run --rm build-native     # amd64-Build + Unit-Tests
+#   docker compose run --rm build-arm64      # arm64-.deb für den Pi -> ./dist/
+#   docker compose run --rm build-android    # Android-App (Tests + APK) -> ./dist/; braucht die Firmware aus build-firmware
+#   docker compose run --rm build-map        # Offline-Straßenkarte für die App -> ./dist/nrw.cbrm
+#   docker compose run --rm build-firmware   # Firmware des ESP32-C5 -> ./dist/pedalfunk-esp32c5/
+#   docker compose run --rm flash-firmware   # ... über die Buchse "USB" flashen (/dev/ttyACM0)
+#   docker compose run --rm publish-maps     # Regionskarten mit signiertem Index -> ./dist/maps (docs/karten-verteilung.md)
+#   docker compose --profile maps up         # Regionskarten ausliefern: http://127.0.0.1:8090/v2/index.json
+#   docker compose --profile build build maps-publisher   # Image für den Betrieb (Kartenbau + S3), siehe deploy/maps-publisher
+#   docker compose run --rm scenario …       # Szenario für den Simulator übersetzen (docs/simulator.md)
+#   docker compose --profile sim up          # its-rx + its-sim auf lo, Anzeige: http://127.0.0.1:8765/
+#   docker compose --profile sim-phone up    # wie sim, Ego-Position vom Smartphone-Simulator (tools/phone-sim)
+#   docker compose --profile sim-mqtt up     # wie sim, Frames laufen über MQTT (tools/mqtt-bridge)
+#   docker compose --profile sim-esp up      # wie sim, Frames laufen als USB-Strom eines nachgestellten ESP32 (tools/esp-sim)
+#   docker compose --profile mqtt-live up    # echte Frames eines entfernten Empfängers per MQTT
+
+# Vanetza-Stand für Pi und App – nur hier festgelegt, damit beide mit demselben Code dekodieren
+x-vanetza-tag: &vanetza-tag v26.09
+
+x-build-common: &build-common
+  user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+  volumes:
+    - .:/workspace
+  working_dir: /workspace
+
+services:
+  build-native:
+    <<: *build-common
+    profiles: ["build"]
+    build:
+      context: docker/build
+      target: native
+      args:
+        BUILD_UID: "${HOST_UID:-1000}"
+        BUILD_GID: "${HOST_GID:-1000}"
+        VANETZA_TAG: *vanetza-tag
+    image: cits-bicycle/build-native
+    command: ["bash", "/workspace/docker/build/build.sh", "native"]
+
+  build-arm64:
+    <<: *build-common
+    profiles: ["build"]
+    build:
+      context: docker/build
+      target: cross-arm64
+      args:
+        VANETZA_TAG: *vanetza-tag
+    image: cits-bicycle/build-arm64
+    command: ["bash", "/workspace/docker/build/build.sh", "arm64"]
+
+  # Android-App -> ./dist/pedalfunk-esp32.apk (braucht build/ble/psk.hex, siehe tools/ble-psk)
+  build-android:
+    <<: *build-common
+    profiles: ["build"]
+    build:
+      context: docker/android
+      args:
+        BUILD_UID: "${HOST_UID:-1000}"
+        BUILD_GID: "${HOST_GID:-1000}"
+        VANETZA_TAG: *vanetza-tag
+    image: cits-bicycle/build-android
+    working_dir: /workspace/android
+    environment:
+      HOME: /tmp
+      GRADLE_USER_HOME: /workspace/build/gradle-home
+    command: ["bash", "/workspace/docker/android/build.sh"]
+
+  # Firmware des ESP32-C5 (docs/esp32.md) -> ./dist/pedalfunk-esp32c5/; ESP-IDF fest auf v6.1 (PHY-Aufrufe)
+  build-firmware:
+    <<: *build-common
+    profiles: ["build"]
+    image: espressif/idf:v6.1@sha256:81893c71bb5e570088901f21def8684c25cd2a9020281bd01b843a7655edb18c
+    environment:
+      HOME: /tmp
+      # ESP-IDF im Image gehört root, gebaut wird als Host-Benutzer: Git soll es trotzdem lesen
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
+      # Nur für den Labortest im SRD-Band, z.B. 5800 -> ./dist/pedalfunk-esp32c5-test-5800/
+      FIRMWARE_FREQUENCY_MHZ: "${FIRMWARE_FREQUENCY_MHZ:-}"
+      # Frequenz des TX-Testmodus, auf den die App unterwegs umschalten kann (docs/senden.md)
+      FIRMWARE_TEST_FREQUENCY_MHZ: "${FIRMWARE_TEST_FREQUENCY_MHZ:-}"
+      # FIRMWARE_TX=1 baut die Sendefirmware (docs/senden.md); die Testfrequenz muss zwischen
+      # 5820 und 5850 MHz liegen, Ergebnis nach ./dist/pedalfunk-esp32c5-tx-<MHz>/
+      FIRMWARE_TX: "${FIRMWARE_TX:-}"
+      # Sendeleistung in Viertel-dBm (8 bis 32, also 2 bis 8 dBm) für die Messreihe
+      FIRMWARE_TX_POWER_QDBM: "${FIRMWARE_TX_POWER_QDBM:-}"
+      # FIRMWARE_TX_NO_11P=1: Diagnose-Variante ohne 802.11p (docs/senden.md)
+      FIRMWARE_TX_NO_11P: "${FIRMWARE_TX_NO_11P:-}"
+      # FIRMWARE_TX_AP=1: Diagnose im Access-Point-Modus (docs/senden.md)
+      FIRMWARE_TX_AP: "${FIRMWARE_TX_AP:-}"
+      # FIRMWARE_TX_CHANNEL: Diagnose auf einem gewöhnlichen WLAN-Kanal, z.B. 36 (docs/senden.md)
+      FIRMWARE_TX_CHANNEL: "${FIRMWARE_TX_CHANNEL:-}"
+      # FIRMWARE_PHY_11P_ARG: zweiter, undokumentierter Parameter von phy_11p_set
+      FIRMWARE_PHY_11P_ARG: "${FIRMWARE_PHY_11P_ARG:-}"
+      # FIRMWARE_TX_RATE_MBIT: feste Datenrate statt der Wahl des Treibers, nur zur Fehlersuche
+      FIRMWARE_TX_RATE_MBIT: "${FIRMWARE_TX_RATE_MBIT:-}"
+      # FIRMWARE_TX_PLAIN_CHANNEL=1: Frequenz über esp_wifi_set_channel statt phy_change_channel
+      FIRMWARE_TX_PLAIN_CHANNEL: "${FIRMWARE_TX_PLAIN_CHANNEL:-}"
+      # FIRMWARE_TX_CHANFREQ=1: Frequenz über phy_set_chanfreq (docs/senden.md)
+      FIRMWARE_TX_CHANFREQ: "${FIRMWARE_TX_CHANFREQ:-}"
+      # FIRMWARE_TX_NO_RESTORE=1: Empfang nach dem Start nicht wiederherstellen (docs/senden.md)
+      FIRMWARE_TX_NO_RESTORE: "${FIRMWARE_TX_NO_RESTORE:-}"
+      # FIRMWARE_TX_BAND_5G=1: Treiber auf reines 5-GHz-Band stellen (docs/senden.md)
+      FIRMWARE_TX_BAND_5G: "${FIRMWARE_TX_BAND_5G:-}"
+      # FIRMWARE_TX_COUNTRY: Länderkennung für den Treiber, z.B. US (docs/senden.md)
+      FIRMWARE_TX_COUNTRY: "${FIRMWARE_TX_COUNTRY:-}"
+      # FIRMWARE_TX_RFTEST=1 mit FIRMWARE_RFTEST_CHANNEL/BACKOFF: RF-Testmodus (docs/senden.md)
+      FIRMWARE_TX_RFTEST: "${FIRMWARE_TX_RFTEST:-}"
+      FIRMWARE_RFTEST_CHANNEL: "${FIRMWARE_RFTEST_CHANNEL:-}"
+      FIRMWARE_RFTEST_BACKOFF: "${FIRMWARE_RFTEST_BACKOFF:-}"
+      # FIRMWARE_RFTEST_SWEEP=1 mit FROM/TO: conf-Werte durchprobieren (docs/senden.md)
+      FIRMWARE_RFTEST_SWEEP: "${FIRMWARE_RFTEST_SWEEP:-}"
+      FIRMWARE_RFTEST_FROM: "${FIRMWARE_RFTEST_FROM:-}"
+      FIRMWARE_RFTEST_TO: "${FIRMWARE_RFTEST_TO:-}"
+      FIRMWARE_TX_COUNTRY_AUTO: "${FIRMWARE_TX_COUNTRY_AUTO:-}"
+      # FIRMWARE_CONSOLE_USB=1: Konsole auf USB statt UART0, nur zur Fehlersuche
+      FIRMWARE_CONSOLE_USB: "${FIRMWARE_CONSOLE_USB:-}"
+      # FIRMWARE_TX_TXCAL=1: Kalibrier-Debugmodus der PHY vor dem Senden (docs/senden.md),
+      # mit FIRMWARE_TX_TXCAL_PER_FRAME=1 vor jedem Rahmen erneut
+      FIRMWARE_TX_TXCAL: "${FIRMWARE_TX_TXCAL:-}"
+      FIRMWARE_TX_TXCAL_PER_FRAME: "${FIRMWARE_TX_TXCAL_PER_FRAME:-}"
+      # FIRMWARE_TONE=1: Trägertest über den Tongenerator der PHY (docs/senden.md).
+      # FIRMWARE_TONE_CARRIER setzt die Sekunden des Dauerträgers je Frequenz (0 = aus),
+      # FIRMWARE_TONE_BACKOFF seine Absenkung in Viertel-dB, FIRMWARE_TONE_MODE den PHY-Zweig.
+      FIRMWARE_TONE: "${FIRMWARE_TONE:-}"
+      FIRMWARE_TONE_CARRIER: "${FIRMWARE_TONE_CARRIER:-}"
+      FIRMWARE_TONE_BACKOFF: "${FIRMWARE_TONE_BACKOFF:-}"
+      FIRMWARE_TONE_MODE: "${FIRMWARE_TONE_MODE:-}"
+      FIRMWARE_TONE_SWEEP: "${FIRMWARE_TONE_SWEEP:-}"
+    command: ["bash", "/workspace/firmware/esp32c5/build.sh"]
+
+  # Firmware über die Buchse "USB" flashen; anderes Gerät: ESP_DEVICE=/dev/ttyACM1,
+  # Testfirmware: FIRMWARE_DIST=pedalfunk-esp32c5-test-5800
+  flash-firmware:
+    profiles: ["build"]
+    image: espressif/idf:v6.1@sha256:81893c71bb5e570088901f21def8684c25cd2a9020281bd01b843a7655edb18c
+    devices:
+      - "${ESP_DEVICE:-/dev/ttyACM0}:/dev/ttyACM0"
+    volumes:
+      - ./dist/${FIRMWARE_DIST:-pedalfunk-esp32c5}:/firmware:ro
+    working_dir: /firmware
+    command: ["python", "-m", "esptool", "--chip", "esp32c5", "--port", "/dev/ttyACM0", "write-flash", "@flash_args"]
+
+  # Pi-5-Kernel mit ITS-G5-Patches -> ./dist/linux-image-its-rpi5_*.deb (dauert, ~20-40 min)
+  build-kernel:
+    <<: *build-common
+    profiles: ["build"]
+    build:
+      context: docker/kernel
+    image: cits-bicycle/build-kernel
+    environment:
+      HOME: /tmp
+    command: ["bash", "/workspace/docker/kernel/build-kernel.sh"]
+
+  # Offline-Straßenkarte für die App -> ./dist/nrw.cbrm (lädt einmalig ca. 900 MB OpenStreetMap-Daten)
+  #   MAP_URL / MAP_NAME für ein anderes Gebiet, siehe docker/map/build-map.sh
+  build-map:
+    <<: *build-common
+    profiles: ["build"]
+    build:
+      context: docker/map
+    image: cits-bicycle/build-map
+    environment:
+      HOME: /tmp
+      MAP_URL: "${MAP_URL:-}"
+      MAP_NAME: "${MAP_NAME:-}"
+    command: ["bash", "/workspace/docker/map/build-map.sh"]
+
+  # Regionskarten für die Karten-Verteilung (docs/karten-verteilung.md) -> MAPS_DIR, Default ./dist/maps
+  #   Lädt den DACH-Auszug (ca. 6 GB, bleibt in build/maps/). Braucht build/map-key/private.pem:
+  #   docker compose run --rm publish-maps bash tools/map-key/generate-key.sh
+  publish-maps:
+    <<: *build-common
+    profiles: ["build"]
+    build:
+      context: docker/map
+    image: cits-bicycle/build-map
+    volumes:
+      - .:/workspace
+      - "${MAPS_DIR:-./dist/maps}:/maps"
+    environment:
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+      MAPS_SOURCE_URL: "${MAPS_SOURCE_URL:-}"
+      MAPS_REGIONS: "${MAPS_REGIONS:-}"
+      MAPS_KEEP_DAYS: "${MAPS_KEEP_DAYS:-}"
+      MAPS_REFRESH_DAYS: "${MAPS_REFRESH_DAYS:-}"
+    command: ["bash", "/workspace/docker/map/publish-maps.sh"]
+
+  # Eigenständiges Image für den Betrieb: Kartenbau plus Abgleich mit einem S3-Bucket. Hier nur zum Bauen,
+  # betrieben wird es mit deploy/maps-publisher/ (siehe README.md dort). Push: tools/maps-publisher/push-image.sh
+  maps-publisher:
+    profiles: ["build"]
+    build:
+      context: .
+      dockerfile: docker/maps-publisher/Dockerfile
+    image: "${MAPS_REPOSITORY:-cits-bicycle/maps-publisher}:${MAPS_TAG:-dev}"
+
+  # Liefert die Regionskarten aus (nur lesend, ohne root). TLS macht der vorgeschaltete Proxy.
+  map-server:
+    image: httpd:2.4-alpine
+    profiles: ["maps"]
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    cap_drop: [ALL]
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - ./config/httpd.maps.conf:/usr/local/apache2/conf/httpd.conf:ro
+      - "${MAPS_DIR:-./dist/maps}:/srv/maps:ro"
+    ports:
+      - "${MAPS_SERVER_BIND:-127.0.0.1:8090}:8080"
+    restart: unless-stopped
+
+  # Szenario-Übersetzer für den Simulator (tools/scenario, siehe docs/simulator.md)
+  #   docker compose run --rm scenario python tools/scenario/compile_scenario.py <szenario.yml> <zeitleiste.json> [--map dist/nrw.cbrm]
+  #   docker compose run --rm scenario python -m unittest discover -s tools/scenario
+  scenario:
+    <<: *build-common
+    profiles: ["build"]
+    build:
+      context: docker/scenario
+    image: cits-bicycle/scenario
+    environment:
+      HOME: /tmp
+      PYTHONDONTWRITEBYTECODE: "1"
+
+  # Pi-Einrichtung per Ansible (SSH über den Agent des Hosts, siehe ansible/README.md)
+  #   docker compose run --rm ansible ansible-playbook site.yml
+  ansible:
+    profiles: ["deploy"]
+    build:
+      context: docker/ansible
+      args:
+        BUILD_UID: "${HOST_UID:-1000}"
+        BUILD_GID: "${HOST_GID:-1000}"
+    image: cits-bicycle/ansible
+    volumes:
+      - .:/workspace
+      - "${SSH_AUTH_SOCK:-/dev/null}:/tmp/ssh-agent.sock"
+      - "${HOME}/.ssh/known_hosts:/tmp/.ssh/known_hosts:ro"
+    environment:
+      SSH_AUTH_SOCK: /tmp/ssh-agent.sock
+      ANSIBLE_CONFIG: /workspace/ansible/ansible.cfg
+    working_dir: /workspace/ansible
+
+  # Bench-Test: Empfänger und Simulator teilen sich einen Netzwerk-Namespace (lo)
+  its-rx-sim:
+    image: cits-bicycle/build-native
+    profiles: ["sim"]
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    volumes:
+      - ./build/native:/opt/its/bin:ro
+      - ./src/public:/opt/its/public:ro
+      - ./config/its-rx.sim.conf:/opt/its/its-rx.conf:ro
+    command: ["/opt/its/bin/its-rx", "--config", "/opt/its/its-rx.conf"]
+    ports:
+      - "127.0.0.1:8765:8765"
+
+  its-sim:
+    image: cits-bicycle/build-native
+    profiles: ["sim"]
+    network_mode: "service:its-rx-sim"
+    depends_on: [its-rx-sim]
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    volumes:
+      - ./build/native:/opt/its/bin:ro
+    command: ["/opt/its/bin/its-sim", "--interface", "lo", "--latitude", "52.5163", "--longitude", "13.3777"]
+
+  # Bench-Test mit Ego-Position vom Smartphone-Simulator (statt fester Position)
+  its-rx-phone:
+    image: cits-bicycle/build-native
+    profiles: ["sim-phone"]
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    volumes:
+      - ./build/native:/opt/its/bin:ro
+      - ./src/public:/opt/its/public:ro
+      - ./config/its-rx.phone-sim.conf:/opt/its/its-rx.conf:ro
+    command: ["/opt/its/bin/its-rx", "--config", "/opt/its/its-rx.conf", "--verbose"]
+    ports:
+      - "127.0.0.1:8765:8765"
+
+  its-sim-phone:
+    image: cits-bicycle/build-native
+    profiles: ["sim-phone"]
+    network_mode: "service:its-rx-phone"
+    depends_on: [its-rx-phone]
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    volumes:
+      - ./build/native:/opt/its/bin:ro
+    command: ["/opt/its/bin/its-sim", "--interface", "lo", "--latitude", "52.5163", "--longitude", "13.3777"]
+
+  phone-sim:
+    build:
+      context: docker/phone-sim
+    image: cits-bicycle/phone-sim
+    profiles: ["sim-phone"]
+    network_mode: "service:its-rx-phone"
+    depends_on: [its-rx-phone]
+    cap_drop: [ALL]
+    volumes:
+      - ./tools/phone-sim:/opt/phone-sim:ro
+    command: ["python", "-u", "/opt/phone-sim/phone_sim.py"]
+
+  # Bench-Test der MQTT-Brücke (tools/mqtt-bridge): its-sim -> nachgestellter Node -> Broker
+  # -> Brücke -> its-rx. Sender und Empfänger liegen in getrennten Netzwerk-Namespaces,
+  # die Frames kommen also nur über MQTT an.
+  mqtt-broker:
+    image: eclipse-mosquitto:2
+    profiles: ["sim-mqtt"]
+    # Direkt als mosquitto-Benutzer: das Image will sonst als root starten und Rechte abgeben
+    user: "1883:1883"
+    cap_drop: [ALL]
+    volumes:
+      - ./config/mosquitto.sim.conf:/mosquitto/config/mosquitto.conf:ro
+
+  its-rx-mqtt:
+    image: cits-bicycle/build-native
+    profiles: ["sim-mqtt"]
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    volumes:
+      - ./build/native:/opt/its/bin:ro
+      - ./src/public:/opt/its/public:ro
+      - ./config/its-rx.sim.conf:/opt/its/its-rx.conf:ro
+    command: ["/opt/its/bin/its-rx", "--config", "/opt/its/its-rx.conf", "--verbose"]
+    ports:
+      - "127.0.0.1:8765:8765"
+
+  mqtt-bridge:
+    build:
+      context: docker/mqtt-bridge
+    image: cits-bicycle/mqtt-bridge
+    profiles: ["sim-mqtt"]
+    network_mode: "service:its-rx-mqtt"
+    depends_on: [its-rx-mqtt, mqtt-broker]
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    volumes:
+      - ./tools/mqtt-bridge:/opt/mqtt-bridge:ro
+    command: ["python", "-u", "its_mqtt_bridge.py", "--broker", "mqtt://mqtt-broker:1883",
+              "--topic", "its/sim-node/packet", "--interface", "lo", "--stats-interval", "10"]
+
+  # Echte Frames eines entfernten Empfängers (z.B. OpenTrafficMap-Node) – siehe docs/mqtt-bridge.md
+  # Braucht ITS_MQTT_* in .env, build/mqtt/password und config/its-rx.mqtt-live.local.conf
+  its-rx-live:
+    image: cits-bicycle/build-native
+    profiles: ["mqtt-live"]
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    volumes:
+      - ./build/native:/opt/its/bin:ro
+      - ./src/public:/opt/its/public:ro
+      - ./config/its-rx.mqtt-live.local.conf:/opt/its/its-rx.conf:ro
+    command: ["/opt/its/bin/its-rx", "--config", "/opt/its/its-rx.conf", "--verbose"]
+    ports:
+      - "127.0.0.1:8765:8765"
+
+  mqtt-bridge-live:
+    build:
+      context: docker/mqtt-bridge
+    image: cits-bicycle/mqtt-bridge
+    profiles: ["mqtt-live"]
+    network_mode: "service:its-rx-live"
+    depends_on: [its-rx-live]
+    cap_drop: [ALL]
+    # DAC_READ_SEARCH: die Passwortdatei gehört dem Host-Benutzer und ist nur für ihn lesbar (0600)
+    cap_add: [NET_RAW, DAC_READ_SEARCH]
+    environment:
+      ITS_MQTT_BROKER: "${ITS_MQTT_BROKER:-}"
+      ITS_MQTT_TOPIC: "${ITS_MQTT_TOPIC:-}"
+      ITS_MQTT_USERNAME: "${ITS_MQTT_USERNAME:-}"
+      ITS_MQTT_PASSWORD_FILE: /run/its-mqtt-password
+      ITS_MQTT_INTERFACE: lo
+    volumes:
+      - ./tools/mqtt-bridge:/opt/mqtt-bridge:ro
+      - ./build/mqtt/password:/run/its-mqtt-password:ro
+    command: ["python", "-u", "its_mqtt_bridge.py", "--stats-interval", "30"]
+
+  its-sim-node:
+    image: cits-bicycle/build-native
+    profiles: ["sim-mqtt"]
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    volumes:
+      - ./build/native:/opt/its/bin:ro
+    command: ["/opt/its/bin/its-sim", "--interface", "lo", "--latitude", "52.5163", "--longitude", "13.3777"]
+
+  mqtt-fake-node:
+    image: cits-bicycle/mqtt-bridge
+    profiles: ["sim-mqtt"]
+    network_mode: "service:its-sim-node"
+    depends_on: [its-sim-node, mqtt-broker, mqtt-bridge]
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    volumes:
+      - ./tools/mqtt-bridge:/opt/mqtt-bridge:ro
+    command: ["python", "-u", "fake_node.py", "--broker", "mqtt://mqtt-broker:1883",
+              "--topic", "its/sim-node/packet", "--interface", "lo"]
+
+  # Bench-Test des ESP32-Wegs (docs/esp32.md): its-sim -> esp-sim (nachgestellter ESP32 am USB) -> FIFO
+  # -> its-rx mit link.source = serial. Sender und Empfänger liegen in getrennten Netzwerk-Namespaces,
+  # die Frames kommen also nur über den USB-Strom an. FIFO statt pty: ein pty bliebe im Container.
+  its-rx-esp:
+    image: cits-bicycle/build-native
+    profiles: ["sim-esp"]
+    cap_drop: [ALL]
+    volumes:
+      - ./build/native:/opt/its/bin:ro
+      - ./src/public:/opt/its/public:ro
+      - ./config/its-rx.esp-sim.conf:/opt/its/its-rx.conf:ro
+      - esp-usb:/run/esp
+    command: ["/opt/its/bin/its-rx", "--config", "/opt/its/its-rx.conf", "--verbose"]
+    ports:
+      - "127.0.0.1:8765:8765"
+
+  its-sim-esp:
+    image: cits-bicycle/build-native
+    profiles: ["sim-esp"]
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    volumes:
+      - ./build/native:/opt/its/bin:ro
+    command: ["/opt/its/bin/its-sim", "--interface", "lo", "--latitude", "52.5163", "--longitude", "13.3777"]
+
+  esp-sim:
+    build:
+      context: docker/mqtt-bridge
+    image: cits-bicycle/mqtt-bridge
+    profiles: ["sim-esp"]
+    network_mode: "service:its-sim-esp"
+    depends_on: [its-sim-esp]
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    environment:
+      PYTHONPATH: /opt/mqtt-bridge
+    working_dir: /opt/esp-sim
+    volumes:
+      - ./tools/esp-sim:/opt/esp-sim:ro
+      - ./tools/mqtt-bridge:/opt/mqtt-bridge:ro
+      - esp-usb:/run/esp
+    command: ["python", "-u", "esp_sim.py", "--interface", "lo", "--output", "/run/esp/usb.fifo"]
+
+volumes:
+  # FIFO zwischen esp-sim und its-rx (Profil sim-esp)
+  esp-usb:

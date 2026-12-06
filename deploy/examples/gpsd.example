@@ -1,0 +1,9 @@
+# /etc/default/gpsd – GNSS-Stick (u-blox M8/M9) per USB
+# /dev/ttyACM0: u-blox direkt per USB, /dev/ttyUSB0: über USB-Seriell-Wandler
+# Mit PPS an GPIO18 zusätzlich " /dev/pps0" anhängen
+DEVICES="/dev/ttyACM0"
+# -n: Empfänger sofort pollen, auch ohne Client (schnellerer Fix)
+# Baudrate erkennt gpsd selbst
+GPSD_OPTIONS="-n"
+# Kein Hotplug über gpsd: Später eingesteckte Empfänger übernimmt its-gnss-rate per gpsd-Neustart
+USBAUTO="false"

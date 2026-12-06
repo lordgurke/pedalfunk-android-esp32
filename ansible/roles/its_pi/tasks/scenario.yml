@@ -1,0 +1,60 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+# Szenario-Simulator (docs/simulator.md): Szenarien am Display des Pi auswählen und abspielen.
+# Nur für den Betrieb ohne Funkkarte – die simulierten Frames laufen über das virtuelle Interface der MQTT-Brücke.
+- name: Szenario-Simulator einrichten
+  when: its_pi_simulation_enabled | bool
+  block:
+    - name: YAML-Bibliothek für den Szenario-Übersetzer installieren
+      ansible.builtin.apt:
+        name: python3-yaml
+        state: present
+        install_recommends: false
+
+    - name: Verzeichnis für Szenarien
+      ansible.builtin.file:
+        path: /var/lib/its-rx/scenarios
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    # Szenario-Dateien und die GPX-Aufzeichnungen dazu; Zeitleisten (*.json) entstehen auf dem Pi beim Start
+    - name: Szenarien kopieren
+      ansible.builtin.copy:
+        src: "{{ item }}"
+        dest: "/var/lib/its-rx/scenarios/{{ item | basename }}"
+        owner: root
+        group: root
+        mode: "0644"
+      loop: "{{ query('ansible.builtin.fileglob', its_pi_scenario_dir ~ '/*.yml', its_pi_scenario_dir ~ '/*.gpx') | sort }}"
+      loop_control:
+        label: "{{ item | basename }}"
+      when: its_pi_scenario_dir | length > 0
+
+    - name: Übergabeverzeichnis des Szenario-Dienstes anlegen
+      ansible.builtin.command: systemd-tmpfiles --create /usr/lib/tmpfiles.d/its-scenario.conf
+      args:
+        creates: /run/its-scenario
+      notify: Dienst its-rx neu starten
+
+    - name: Auftragsannahme des Szenario-Dienstes aktivieren
+      ansible.builtin.systemd_service:
+        name: its-scenario.path
+        enabled: true
+        state: started
+        daemon_reload: true
+      ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Szenario-Simulator abschalten
+  ansible.builtin.systemd_service:
+    name: its-scenario.path
+    enabled: false
+    state: stopped
+  when: not (its_pi_simulation_enabled | bool)
+  register: its_pi_scenario_stop
+  failed_when:
+    - its_pi_scenario_stop is failed
+    - "'Could not find the requested service' not in (its_pi_scenario_stop.msg | default(''))"

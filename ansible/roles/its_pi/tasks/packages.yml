@@ -1,0 +1,110 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+- name: Paketquellen aktualisieren
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Hilfspakete installieren
+  ansible.builtin.apt:
+    name:
+      - bluez
+      - chrony
+      - gpsd
+      - gpsd-clients
+      - iw
+      - pciutils
+      - pps-tools
+    state: present
+    # gpsd-clients empfiehlt matplotlib/scipy & Co. – auf dem Pi unnötig
+    install_recommends: false
+
+- name: Paketverzeichnis anlegen
+  ansible.builtin.file:
+    path: /var/cache/its-pi
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+# Pakete behalten beim Neubau ihre Version – apt würde sie überspringen.
+# Daher: Erstinstallation per apt (Abhängigkeiten), neu gebaute Pakete per dpkg -i.
+- name: Paket its-rx übertragen
+  ansible.builtin.copy:
+    src: "{{ its_pi_rx_package }}"
+    dest: /var/cache/its-pi/its-rx.deb
+    owner: root
+    group: root
+    mode: "0644"
+  register: its_pi_rx_copy
+
+# Im Check-Modus liegt die Datei noch nicht auf dem Pi
+- name: Paket its-rx installieren (inkl. Abhängigkeiten)
+  ansible.builtin.apt:
+    deb: /var/cache/its-pi/its-rx.deb
+  when: not ansible_check_mode
+  register: its_pi_rx_install
+  # Bei neuer Versionsnummer installiert schon dieser Schritt – der dpkg-Schritt unten entfällt dann
+  notify:
+    - Systemd neu laden
+    - Dienst its-rx neu starten
+    - Kiosk-Anzeige neu starten
+
+# Welches Paket wirklich installiert ist, steht als Prüfsumme in einer Stempeldatei. Ein Handler
+# am Kopieren reicht nicht: bricht der Lauf danach ab, bliebe das neue Paket uninstalliert liegen.
+- name: Prüfsumme des installierten its-rx-Pakets lesen
+  ansible.builtin.slurp:
+    src: /var/cache/its-pi/its-rx.installed
+  register: its_pi_rx_stamp
+  failed_when: false
+
+# Wiederholen, falls gerade ein anderer apt-Lauf (apt-daily) den dpkg-Lock hält
+- name: Neu gebautes Paket its-rx einspielen
+  ansible.builtin.command: dpkg -i /var/cache/its-pi/its-rx.deb
+  changed_when: true
+  register: its_pi_rx_reinstall
+  until: its_pi_rx_reinstall is succeeded
+  retries: 12
+  delay: 10
+  when:
+    - not ansible_check_mode
+    - not (its_pi_rx_install.changed | default(false))
+    - (its_pi_rx_stamp.content | default('') | b64decode | trim) != its_pi_rx_copy.checksum
+  notify:
+    - Systemd neu laden
+    - Dienst its-rx neu starten
+    - Kiosk-Anzeige neu starten
+
+- name: Prüfsumme des installierten its-rx-Pakets merken
+  ansible.builtin.copy:
+    content: "{{ its_pi_rx_copy.checksum }}\n"
+    dest: /var/cache/its-pi/its-rx.installed
+    owner: root
+    group: root
+    mode: "0644"
+  when: not ansible_check_mode
+
+- name: ITS-Kernel installieren
+  when: its_pi_install_kernel
+  block:
+    - name: Kernel-Paket übertragen
+      ansible.builtin.copy:
+        src: "{{ its_pi_kernel_package }}"
+        dest: /var/cache/its-pi/linux-image-its-rpi5.deb
+        owner: root
+        group: root
+        mode: "0644"
+      register: its_pi_kernel_copy
+      notify: Kernel-Paket neu einspielen
+
+    - name: Kernel-Paket installieren
+      ansible.builtin.apt:
+        deb: /var/cache/its-pi/linux-image-its-rpi5.deb
+      when: not ansible_check_mode
+      register: its_pi_kernel_install
+
+    - name: Neustart vormerken bei neuem Kernel
+      ansible.builtin.set_fact:
+        its_pi_reboot_required: "{{ its_pi_reboot_required or its_pi_kernel_copy.changed }}"

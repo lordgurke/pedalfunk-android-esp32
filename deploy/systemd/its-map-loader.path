@@ -1,0 +1,10 @@
+[Unit]
+Description=Karten-Bestellung der App (von its-rx) an den Lade-Dienst
+
+[Path]
+# its-rx legt die Bestellung als order.json in dieses Verzeichnis (schreiben, dann umbenennen)
+PathChanged=/var/lib/its-maps/order
+Unit=its-map-loader.service
+
+[Install]
+WantedBy=multi-user.target

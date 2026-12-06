@@ -1,0 +1,56 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+# Testwerkzeug: Mitschnitt von its0 mit GNSS-Spur und Signalstärken (docs/mitschnitt.md). Reiner Empfang.
+- name: Mitschnitt einrichten
+  when: its_pi_record_enabled | bool
+  block:
+    - name: Mitschnitt-Werkzeug installieren
+      ansible.builtin.apt:
+        name: tcpdump
+        state: present
+        install_recommends: false
+
+    - name: Mitschnitt konfigurieren
+      ansible.builtin.template:
+        src: its-record.j2
+        dest: /etc/default/its-record
+        owner: root
+        group: root
+        mode: "0644"
+      register: its_pi_record_config
+      notify: Mitschnitt neu starten
+
+    # Startet von selbst, sobald its0 eingerichtet ist
+    - name: Mitschnitt an das Interface its0 binden
+      ansible.builtin.systemd_service:
+        name: its-record.service
+        enabled: true
+        daemon_reload: true
+      ignore_errors: "{{ ansible_check_mode }}"
+
+    # Ohne eingerichtetes its0 (keine Karte, Stock-Kernel) startet er nicht – das ist kein Fehler des Playbooks.
+    # Bei geänderter Konfiguration startet ihn der Handler; sonst gäbe es gleich zwei Sitzungen.
+    - name: Mitschnitt starten
+      ansible.builtin.systemd_service:
+        name: its-record.service
+        state: started
+      register: its_pi_record_start
+      failed_when: false
+      when: not its_pi_record_config.changed
+
+    - name: Hinweis, falls der Mitschnitt nicht läuft
+      ansible.builtin.debug:
+        msg: >-
+          Mitschnitt nicht gestartet ({{ its_pi_record_start.msg | default('unbekannt') }}).
+          Er braucht ein eingerichtetes its0 (ITS-Kernel mit Karte oder MQTT-Brücke): systemctl status its-ocb its-record
+      when: its_pi_record_start is failed or (its_pi_record_start.msg | default('')) | length > 0
+
+# Ohne Konfiguration startet die Unit nicht mehr (ConditionPathExists); die Sitzungen bleiben liegen
+- name: Mitschnitt abschalten
+  ansible.builtin.file:
+    path: /etc/default/its-record
+    state: absent
+  when: not (its_pi_record_enabled | bool)
+  notify: Mitschnitt stoppen

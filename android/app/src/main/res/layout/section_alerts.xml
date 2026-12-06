@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+    SPDX-License-Identifier: Apache-2.0
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        style="@style/SettingsHint"
+        android:text="@string/debug_test_alerts_hint" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/test_info"
+            style="@style/ToolbarButton"
+            android:minHeight="48dp"
+            android:text="@string/debug_test_info" />
+
+        <Button
+            android:id="@+id/test_caution"
+            style="@style/ToolbarButton"
+            android:minHeight="48dp"
+            android:text="@string/debug_test_caution" />
+
+        <Button
+            android:id="@+id/test_danger"
+            style="@style/ToolbarButton"
+            android:minHeight="48dp"
+            android:text="@string/debug_test_danger" />
+    </LinearLayout>
+</LinearLayout>

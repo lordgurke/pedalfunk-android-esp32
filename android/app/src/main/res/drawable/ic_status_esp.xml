@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+    SPDX-License-Identifier: Apache-2.0
+-->
+<!-- Empfänger am USB: Chip mit Anschlussbeinen -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?android:attr/colorControlNormal">
+    <!-- Gehäuse -->
+    <path
+        android:pathData="M7,7h10a1,1 0,0 1,1 1v8a1,1 0,0 1,-1 1H7a1,1 0,0 1,-1 -1V8a1,1 0,0 1,1 -1Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.6"
+        android:fillColor="#00000000" />
+    <!-- Die-Fläche in der Mitte -->
+    <path
+        android:pathData="M10,10h4v4h-4Z"
+        android:fillColor="#FFFFFFFF" />
+    <!-- Beine links, rechts, oben, unten -->
+    <path
+        android:pathData="M6,10H3.5M6,12H3.5M6,14H3.5M18,10h2.5M18,12h2.5M18,14h2.5M10,7V4.5M12,7V4.5M14,7V4.5M10,17v2.5M12,17v2.5M14,17v2.5"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round" />
+</vector>

@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+galaxy_info:
+  role_name: its_pi
+  author: cits-bicycle
+  description: Raspberry Pi 5 für its-rx (ITS-G5-Empfang, GNSS, BLE)
+  license: proprietary
+  min_ansible_version: "2.17"
+  platforms:
+    - name: Debian
+      versions:
+        - trixie
+dependencies: []

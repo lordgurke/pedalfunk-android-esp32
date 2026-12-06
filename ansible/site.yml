@@ -1,0 +1,14 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+# Einrichtung des Raspberry Pi 5 für its-rx (ITS-G5-Empfang, GNSS, BLE zur App)
+#
+#   docker compose run --rm ansible ansible-playbook site.yml
+#   docker compose run --rm ansible ansible-playbook site.yml --tags its_rx      # nur Teilbereich
+#   docker compose run --rm ansible ansible-playbook site.yml --check --diff     # Probelauf
+- name: Raspberry Pi für its-rx einrichten
+  hosts: pi
+  become: true
+  roles:
+    - role: its_pi

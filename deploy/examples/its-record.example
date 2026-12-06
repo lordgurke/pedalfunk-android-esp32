@@ -1,0 +1,14 @@
+# Mitschnitt des Empfangs (its-record.service) – Testwerkzeug, siehe docs/mitschnitt.md
+# Kopieren nach /etc/default/its-record, dann: systemctl enable --now its-record
+#
+# Die Sitzungen liegen unter /var/lib/its-record und enthalten den gefahrenen Weg.
+
+# Sitzungen, die älter sind, löscht der Dienst bei seinem Start (0 = nie löschen)
+ITS_RECORD_KEEP_DAYS=30
+
+# Ringpuffer je Sitzung: so viele Dateien zu je so vielen MB, danach wird die älteste überschrieben
+ITS_RECORD_FILE_MB=100
+ITS_RECORD_FILE_COUNT=10
+
+# Takt in Sekunden für die Signalstärken je Sender (iw station dump)
+ITS_RECORD_STATION_INTERVAL=2

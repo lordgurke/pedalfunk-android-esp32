@@ -1,0 +1,14 @@
+diff --git a/db.txt b/db.txt
+index 7aff3fb..c4f7e76 100644
+--- a/db.txt
++++ b/db.txt
+@@ -600,6 +600,9 @@ country DE: DFS-ETSI
+ 	(5470 - 5725 @ 160), (500 mW), DFS, wmmrule=ETSI
+ 	# short range devices (ETSI EN 300 440-1)
+ 	(5725 - 5875 @ 80), (25 mW)
++	# ITS-G5 channels 176-184 (ETSI EN 302 663), local build for reception only:
++	# limited to 0 dBm so that nothing meaningful can be transmitted
++	(5875 - 5925 @ 20), (0)
+ 	# WiFi 6E
+ 	(5945 - 6425 @ 320), (23), NO-OUTDOOR, wmmrule=ETSI
+ 	# 60 GHz band channels 1-4 (ETSI EN 302 567)

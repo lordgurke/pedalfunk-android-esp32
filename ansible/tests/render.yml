@@ -1,0 +1,41 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+---
+# Lokaler Test ohne Pi: Templates rendern, cmdline-Logik prüfen
+#   docker compose run --rm ansible ansible-playbook -i localhost, -c local tests/render.yml
+- name: Templates und cmdline-Logik prüfen
+  hosts: all
+  gather_facts: false
+  vars_files:
+    - ../roles/its_pi/defaults/main.yml
+    - ../roles/its_pi/vars/main.yml
+  vars:
+    its_pi_render_dir: /tmp/its-pi-render
+    its_pi_cmdline_cases:
+      - input: "console=serial0,115200 console=tty1 root=PARTUUID=abcd-02 rootfstype=ext4 fsck.repair=yes rootwait"
+        expected: "console=serial0,115200 console=tty1 root=PARTUUID=abcd-02 rootfstype=ext4 fsck.repair=yes rootwait cfg80211.ieee80211_regdom=DE"
+      - input: "root=PARTUUID=abcd-02 cfg80211.ieee80211_regdom=GB rootwait\n"
+        expected: "root=PARTUUID=abcd-02 cfg80211.ieee80211_regdom=DE rootwait"
+  tasks:
+    - name: Zielverzeichnis anlegen
+      ansible.builtin.file:
+        path: "{{ its_pi_render_dir }}"
+        state: directory
+        mode: "0755"
+
+    - name: Templates rendern
+      ansible.builtin.template:
+        src: "../roles/its_pi/templates/{{ item }}.j2"
+        dest: "{{ its_pi_render_dir }}/{{ item }}"
+        mode: "0644"
+      loop: [gpsd, chrony-gnss.conf, its-gnss-rate.service, its-ocb, its-rx.conf, its-mqtt-bridge, journald.conf]
+
+    - name: Regdomain-Ersetzung (gleiche Logik wie boot.yml)
+      ansible.builtin.assert:
+        that: its_pi_cmdline_updated == item.expected
+        fail_msg: "'{{ its_pi_cmdline_updated }}' != '{{ item.expected }}'"
+        quiet: true
+      vars:
+        its_pi_cmdline_current: "{{ item.input | trim }}"
+      loop: "{{ its_pi_cmdline_cases }}"

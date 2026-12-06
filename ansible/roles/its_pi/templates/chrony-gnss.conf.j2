@@ -1,0 +1,11 @@
+# {{ ansible_managed }}
+# Systemzeit per GNSS disziplinieren (der Pi hat im Einsatz meist kein Internet)
+{% if its_pi_gnss_pps_gpio | string | length > 0 %}
+# NMEA/UBX-Zeit nur zur Sekundenzuordnung, PPS liefert die Präzision
+refclock SHM 0 refid GNSS precision 1e-1 offset 0.1 delay 0.2 noselect
+refclock PPS /dev/pps0 lock GNSS refid PPS precision 1e-7 prefer
+{% else %}
+# Ohne PPS: Genauigkeit einige Millisekunden – reicht für its-rx
+refclock SHM 0 refid GNSS precision 1e-1 offset 0.0 delay 0.2
+{% endif %}
+makestep 1 3

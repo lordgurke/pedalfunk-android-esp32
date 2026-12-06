@@ -1,0 +1,34 @@
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+# Kreisverkehr in Münster, aus dist/nrw.cbrm herausgesucht (its-map-query, roundabout = 1) – ein
+# beliebiger Ring, kein Ort aus einer echten Fahrt. Braucht deshalb eine Karte, die NRW enthält:
+#
+#   docker compose run --rm scenario python tools/scenario/compile_scenario.py \
+#       tools/scenario/examples/kreisverkehr.yml build/scenarios/kreisverkehr.json --map dist/nrw.cbrm
+#
+# Hier greift die Wegvorhersage aus der Karte (PathPredictor): Das Auto fährt im Ring und blinkt an der
+# Ausfahrt, in die das Rad gerade einfährt. Genau diese Vorhersage zeichnet das Lagebild im
+# Declutter-Mode als gepunktete Linie (docs/android.md).
+#
+# Format: siehe docs/simulator.md
+name: Kreisverkehr, Auto verlässt den Ring vor dem Rad
+track:
+  route:
+    - [51.954702, 7.626166]      # Rad kommt von Süden auf dem Südarm (Hauptstraße)
+    - [51.955331, 7.626370]      # Einfahrt in den Kreisverkehr
+    - [51.955331, 7.625760]      # weiter im Ring und nach Westen hinaus
+  speed: 18
+
+vehicles:
+  # Fährt von Norden in den Ring und nimmt die Südausfahrt – also die, aus der das Rad kommt
+  - name: Auto verlässt den Ring nach Süden
+    type: car
+    route:
+      - [51.956966, 7.626573]    # Nordarm, 126 m vor der Ringmitte
+      - [51.954954, 7.626268]    # Südarm, hinter der Ausfahrt
+    speed: 30
+    trigger: {meet: -2}          # ist 2 s vor dem Rad an der Ausfahrt – knapp, aber keine Kollision
+    # Steht von Anfang an am Nordarm und sendet schon dort CAMs. Sonst beginnt der Mitschnitt erst,
+    # wenn das Auto losfährt: esp-sim richtet die eigene Fahrt am ersten empfangenen Rahmen aus.
+    from_standstill: true

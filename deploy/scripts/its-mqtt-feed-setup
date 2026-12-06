@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+# SPDX-License-Identifier: Apache-2.0
+
+# Legt für die MQTT-Brücke ein veth-Paar an: its-rx liest von its0, die Brücke speist auf its0-feed ein.
+#
+#   its-mqtt-feed-setup up|down [interface]      Default: its0
+#
+# Nur zum Testen ohne Funkkarte. Steckt die echte ath9k-Karte (sie heißt ebenfalls its0),
+# wird nichts angelegt – dann ist die Brücke überflüssig.
+set -euo pipefail
+
+action="${1:-}"
+interface="${2:-${ITS_INTERFACE:-its0}}"
+feed="${interface}-feed"
+
+# Interface-Namen sind höchstens 15 Zeichen lang, "-feed" kommt noch dazu
+if [[ ! "${interface}" =~ ^[A-Za-z0-9_.]{1,10}$ ]]; then
+    echo "Ungültiger Interface-Name: ${interface}" >&2
+    exit 2
+fi
+
+case "${action}" in
+    up)
+        if [[ -e "/sys/class/net/${interface}/phy80211" ]]; then
+            echo "${interface} ist eine echte Funkkarte – die MQTT-Brücke wird nicht gebraucht" >&2
+            exit 1
+        fi
+        if [[ ! -d "/sys/class/net/${interface}" ]]; then
+            ip link add "${interface}" type veth peer name "${feed}"
+        elif [[ ! -d "/sys/class/net/${feed}" ]]; then
+            echo "${interface} existiert, gehört aber nicht zur MQTT-Brücke" >&2
+            exit 1
+        fi
+        for device in "${interface}" "${feed}"; do
+            # Keine IPv6-Adressen: auf dem Paar soll nur GeoNetworking laufen
+            ip link set dev "${device}" addrgenmode none
+            ip link set dev "${device}" up
+        done
+        ;;
+    down)
+        # Löscht beide Enden; die echte Funkkarte hat kein "-feed"-Gegenstück
+        if [[ -d "/sys/class/net/${feed}" ]]; then
+            ip link delete "${feed}"
+        fi
+        ;;
+    *)
+        echo "Aufruf: $0 up|down [interface]" >&2
+        exit 2
+        ;;
+esac

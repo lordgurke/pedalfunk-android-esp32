@@ -1,0 +1,69 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: its-rx (Pedalfunk)
+Comment:
+ Das Programm its-rx enthält die Bibliothek Vanetza, statisch gelinkt. Vanetza steht unter der
+ GNU Lesser General Public License, Version 3. Der vollständige Quelltext von its-rx und die
+ Bauanleitung sind frei verfügbar; damit lässt sich das Programm mit einer geänderten Fassung
+ von Vanetza neu bauen (docker/build im Quelltext, VANETZA_TAG in docker-compose.yml nennt die
+ verwendete Version).
+ .
+ Vanetza enthält die Laufzeit des ASN.1-Compilers asn1c (BSD-2-clause).
+
+Files: *
+Copyright: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+License: Apache-2.0
+
+Files: /usr/bin/its-rx /usr/bin/its-sim
+Copyright: 2026 Max Grobecker und Pedalfunk-Mitwirkende
+           2013-2026 Raphael Riebl und Vanetza-Mitwirkende (Bibliothek Vanetza)
+           2003-2017 Lev Walkin und Mitwirkende (asn1c-Laufzeit in Vanetza)
+License: Apache-2.0 and LGPL-3 and BSD-2-clause
+
+License: Apache-2.0
+ Licensed under the Apache License, Version 2.0 (the "License"); you may not use this
+ software except in compliance with the License. You may obtain a copy of the License at
+ .
+     http://www.apache.org/licenses/LICENSE-2.0
+ .
+ Unless required by applicable law or agreed to in writing, software distributed under the
+ License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ either express or implied. See the License for the specific language governing permissions
+ and limitations under the License.
+ .
+ Auf Debian-Systemen liegt der vollständige Text in /usr/share/common-licenses/Apache-2.0.
+
+License: LGPL-3
+ Vanetza is free software: you can redistribute it and/or modify it under the terms of the
+ GNU Lesser General Public License as published by the Free Software Foundation, version 3.
+ .
+ Vanetza is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
+ even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ GNU Lesser General Public License for more details.
+ .
+ Auf Debian-Systemen liegen die vollständigen Texte in /usr/share/common-licenses/LGPL-3 und
+ /usr/share/common-licenses/GPL-3.
+
+License: BSD-2-clause
+ Copyright (c) 2003-2017  Lev Walkin <vlm@lionet.info> and contributors.
+ All rights reserved.
+ .
+ Redistribution and use in source and binary forms, with or without
+ modification, are permitted provided that the following conditions
+ are met:
+ 1. Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+ 2. Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+ .
+ THIS SOFTWARE IS PROVIDED BY THE AUTHOR AND CONTRIBUTORS ``AS IS'' AND
+ ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR OR CONTRIBUTORS BE LIABLE
+ FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+ OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+ HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+ LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+ OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+ SUCH DAMAGE.
